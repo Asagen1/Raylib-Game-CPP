@@ -38,32 +38,32 @@ for p0, p1 in PITS:
 
 # ---- reachable platform chains (each step <= 3 tiles up / short gap) ----
 # segment 0
-platform(18, 23, 11)
+platform(18, 23, 10)
 platform(26, 30, 9)
-platform(36, 39, 12)
+platform(36, 39, 10)
 platform(44, 48, 10)
 platform(50, 54, 8)
-platform(68, 72, 11)
+platform(68, 72, 10)
 platform(74, 78, 9)
 
 # segment 1
 platform(126, 130, 10)
 platform(132, 136, 8)
-platform(140, 144, 11)
+platform(140, 144, 10)
 platform(158, 162, 9)
-platform(166, 170, 11)
+platform(166, 170, 10)
 
 # segment 2
-platform(216, 219, 12)
+platform(216, 219, 10)
 platform(224, 228, 10)
 platform(230, 234, 8)
-platform(250, 254, 11)
+platform(250, 254, 10)
 platform(256, 260, 9)
 
 # segment 3
-platform(306, 310, 11)
+platform(306, 310, 10)
 platform(312, 316, 9)
-platform(322, 325, 12)
+platform(322, 325, 10)
 platform(340, 344, 10)
 platform(346, 350, 8)
 
@@ -72,12 +72,7 @@ for a in ARENAS:
     platform(a + 2, a + 5, 10)
     platform(a + 7, a + 10, 10)
 
-# crates
-for x, y in ((33, 13), (34, 13), (64, 13), (80, 13), (81, 13),
-             (138, 13), (139, 13), (154, 13),
-             (214, 13), (246, 13), (266, 13),
-             (304, 13), (318, 13), (338, 13), (356, 13)):
-    put(x, y, "C")
+# crates were removed: the ground lanes stay clear for the player and enemies.
 
 # decor
 for x in (12, 42, 72, 86, 124, 156, 176, 212, 248, 268, 302, 336, 358):
@@ -95,9 +90,9 @@ for a in ARENAS:
 for x in (14, 40, 52, 66, 84, 126, 136, 156, 174,
           214, 230, 246, 258, 304, 320, 338, 350):
     put(x, 13, "G")
-for x, y in ((28, 8), (46, 9), (128, 9), (160, 8), (168, 10),
+for x, y in ((28, 8), (46, 9), (128, 9), (160, 8), (168, 9),
              (226, 9), (232, 7), (258, 8),
-             (308, 10), (314, 8), (342, 9), (348, 7)):
+             (308, 9), (314, 8), (342, 9), (348, 7)):
     put(x, y, "T")
 for x, y in ((66, 7), (136, 7), (246, 7), (330, 7)):
     put(x, y, "D")

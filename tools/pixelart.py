@@ -1188,6 +1188,16 @@ def make_effects():
     save(star(12, C["RED"], C["OUTLINE"]), "hud_hp.png")
 
     im = img(10, 10)
+    R(im, 2, 3, 6, 5, C["SKIN"])
+    R(im, 1, 1, 8, 3, C["RED"])
+    R(im, 1, 2, 8, 1, C["RED_DARK"])
+    PX(im, 6, 4, C["OUTLINE"])
+    PX(im, 7, 4, C["OUTLINE"])
+    R(im, 2, 8, 6, 1, C["SKIN_MID"])
+    im = outline(im)
+    save(im, "hud_try.png")
+
+    im = img(10, 10)
     R(im, 3, 1, 4, 6, C["GOLD"])
     R(im, 3, 1, 2, 2, C["FIRE_Y"])
     R(im, 3, 7, 4, 2, C["GOLD_DARK"])

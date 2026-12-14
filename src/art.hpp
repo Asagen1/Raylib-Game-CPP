@@ -9,7 +9,7 @@ struct Art {
     Texture2D decoBarrel{}, decoSandbag{}, flag{};
     Texture2D bgSky{}, bgFar{}, bgMid{};
     Texture2D flash{}, explosion[5]{}, bullet{}, ebullet{}, missile{}, shell{}, dust{}, shockwave{}, spark{};
-    Texture2D hudHp{}, hudAmmo{}, cursor{}, logo{};
+    Texture2D hudHp{}, hudTry{}, hudAmmo{}, cursor{}, logo{};
     Texture2D font{};
 
     bool Load();

@@ -26,7 +26,10 @@ void Player::Update(float dt, Game& g)
 {
     if (dead) {
         deathT -= dt;
-        if (deathT <= 0) g.Respawn();
+        if (deathT <= 0) {
+            if (g.tries > 0) g.Respawn();
+            else g.LoseGame();
+        }
         return;
     }
 
@@ -120,12 +123,7 @@ void Player::Update(float dt, Game& g)
     float maxX = g.bossFight ? g.arenaStart + VW - 16.0f : g.level.w * TILE - 10.0f;
     pos.x = std::clamp(pos.x, minX, maxX);
     if (pos.y > g.level.h * TILE + 40.0f) {
-        hp = 0;
-        dead = true;
-        deathT = 1.1f;
-        g.SpawnBoom({pos.x, pos.y - 8}, 1.0f);
-        g.audio.Play(g.audio.explosionBig, 0.7f, 0.7f);
-        g.shake = 6;
+        g.KillPlayer();
         return;
     }
 

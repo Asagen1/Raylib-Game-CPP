@@ -36,10 +36,10 @@ void Boss::Reset(BossType t, Vector2 p, float arena)
     type = t;
     pos = p;
     arenaStart = arena;
-    maxHp = t == BossType::Gunship ? 260.0f
-          : t == BossType::Tank ? 340.0f
-          : t == BossType::Walker ? 420.0f
-          : 560.0f;
+    maxHp = t == BossType::Gunship ? 480.0f
+          : t == BossType::Tank ? 640.0f
+          : t == BossType::Walker ? 800.0f
+          : 1000.0f;
     hp = maxHp;
     phase = 1;
     state = BossState::Idle;
@@ -55,6 +55,7 @@ void Boss::Reset(BossType t, Vector2 p, float arena)
     dying = false;
     dead = false;
     facingLeft = true;
+    laserRight = false;
 }
 
 void Boss::Update(float dt, Game& g)
@@ -95,11 +96,13 @@ void Boss::Update(float dt, Game& g)
     if (type == BossType::Gunship) {
         pos.x = arenaStart + 300.0f + sinf(anim * 0.7f) * 55.0f;
         pos.y = 150.0f + sinf(anim * 1.5f) * 12.0f;
-    } else if (fabsf(dx) > 120.0f && pos.x > arenaStart + 190.0f) {
+    } else if (fabsf(dx) > 120.0f) {
         float speed = type == BossType::Tank ? 28.0f
                     : type == BossType::Walker ? 20.0f
                     : 16.0f + phase * 6.0f;
-        pos.x -= speed * dt;
+        float dir = dx < 0 ? -1.0f : 1.0f;
+        float nx = pos.x + dir * speed * dt;
+        pos.x = std::clamp(nx, arenaStart + 180.0f, arenaStart + VW - 110.0f);
     }
 
     if (!g.player.dead && g.player.invuln <= 0 &&
@@ -123,11 +126,13 @@ void Boss::Update(float dt, Game& g)
                     timer = pick == 2 ? 0.5f : 0.0f;
                 } else if (type == BossType::Walker) {
                     int pick = cycle++ % 3;
+                    if (pick == 0) laserRight = g.player.pos.x > pos.x;
                     state = pick == 0 ? BossState::LaserWind
                           : pick == 1 ? BossState::Missiles : BossState::Burst;
                     timer = pick == 0 ? 0.9f : 0.0f;
                 } else {
                     int pick = cycle++ % 4;
+                    if (pick == 3) laserRight = g.player.pos.x > pos.x;
                     state = pick == 0 ? BossState::StompWind
                           : pick == 1 ? BossState::Burst
                           : pick == 2 ? BossState::Missiles : BossState::LaserWind;
@@ -142,8 +147,11 @@ void Boss::Update(float dt, Game& g)
                 timer = 0.28f;
                 g.shake = 8;
                 g.audio.Play(g.audio.stomp, 0.95f, 0.9f);
-                g.SpawnBullet({pos.x - 70, 220}, {-255, 0}, 1, BulletKind::Shockwave, false);
-                g.SpawnBurst({pos.x - 60, 222}, {230, 200, 150, 255}, 14, 140, 240);
+                bool right = g.player.pos.x > pos.x;
+                float dir = right ? 1.0f : -1.0f;
+                g.SpawnBullet({pos.x + dir * 70, 220}, {dir * 255, 0}, 1,
+                              BulletKind::Shockwave, false);
+                g.SpawnBurst({pos.x + dir * 60, 222}, {230, 200, 150, 255}, 14, 140, 240);
             }
             break;
 
@@ -226,7 +234,9 @@ void Boss::Update(float dt, Game& g)
 
         case BossState::Laser: {
             float beamY = pos.y - (type == BossType::Walker ? 34.0f : 32.0f);
-            Rectangle beam = {arenaStart, beamY, pos.x - 75 - arenaStart, 6};
+            float x0 = laserRight ? pos.x + 75.0f : arenaStart;
+            float x1 = laserRight ? arenaStart + VW : pos.x - 75.0f;
+            Rectangle beam = {std::min(x0, x1), beamY, fabsf(x1 - x0), 6};
             if (!g.player.dead && g.player.invuln <= 0 &&
                 CheckCollisionRecs(beam, g.player.Hitbox())) {
                 g.DamagePlayer(1);
@@ -271,18 +281,20 @@ void Boss::Draw(const Art& a) const
     if ((type == BossType::Walker || type == BossType::Mammoth) &&
         (state == BossState::LaserWind || state == BossState::Laser)) {
         float y = pos.y - (type == BossType::Walker ? 34.0f : 32.0f);
-        float x0 = arenaStart;
-        float width = pos.x - 75 - arenaStart;
+        float x0 = laserRight ? pos.x + 75.0f : arenaStart;
+        float x1 = laserRight ? arenaStart + VW : pos.x - 75.0f;
+        float left = std::min(x0, x1);
+        float width = fabsf(x1 - x0);
         if (state == BossState::LaserWind) {
             int alpha = 110 + (int)(sinf(anim * 42.0f) * 70);
-            DrawRectangle((int)x0, (int)y, (int)width, 1,
+            DrawRectangle((int)left, (int)y, (int)width, 1,
                           {255, 70, 70, (unsigned char)std::clamp(alpha, 40, 200)});
         } else {
-            DrawRectangle((int)x0, (int)y - 4, (int)width, 14, {255, 80, 40, 80});
-            DrawRectangle((int)x0, (int)y, (int)width, 6, {255, 188, 80, 220});
-            DrawRectangle((int)x0, (int)y + 1, (int)width, 2, WHITE);
+            DrawRectangle((int)left, (int)y - 4, (int)width, 14, {255, 80, 40, 80});
+            DrawRectangle((int)left, (int)y, (int)width, 6, {255, 188, 80, 220});
+            DrawRectangle((int)left, (int)y + 1, (int)width, 2, WHITE);
             for (int i = 0; i < 4; i++)
-                DrawRectangle((int)x0 + i * 37, (int)y - 2, 3, 3, {255, 120, 60, 255});
+                DrawRectangle((int)left + i * 37, (int)y - 2, 3, 3, {255, 120, 60, 255});
         }
     }
 }

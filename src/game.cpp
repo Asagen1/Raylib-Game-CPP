@@ -12,6 +12,18 @@
 static const Color ACCENT = {242, 193, 78, 255};
 static const Color INK = {12, 12, 22, 226};
 
+static const char* ACT_NUMBERS[8] = {"", "I", "II", "III", "IV", "V", "VI", "VII"};
+static const char* ACT_TITLES[8] = {"", "SHOREFALL", "THE SKY BLEEDS", "THE FOUNDRY",
+                                    "THE LONG MARCH", "THE IRON MAMMOTH",
+                                    "THE TIDE RECEDES", "WHAT RISES NEXT"};
+static const char* ACT_QUOTES[8] = {"", "THE SEA GIVES BACK WHAT IT TOOK.",
+                                    "SKUA INBOUND. WATCH THE CANOPY.",
+                                    "THEY BUILT A WAR THAT NEVER SLEEPS.",
+                                    "THE CAUSEWAY REMEMBERS EVERY BOOT.",
+                                    "THE LAST DOOR IS A MACHINE.",
+                                    "THE WATER PULLS BACK.",
+                                    "THE HORIZON ANSWERS."};
+
 static float Clampf(float v, float lo, float hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -37,8 +49,11 @@ bool Game::Init()
     SetRandomSeed((unsigned)GetTime());
     checkpoint = level.spawn;
     enemyDead.assign(EnemyTotal(level), 0);
+    enemyDeadCommitted.assign(EnemyTotal(level), 0);
     bossDefeated = 0;
     arenaStart = 0;
+    tries = maxTries;
+    victory = false;
     player.Reset(level.spawn);
     BuildEnemies();
     ResetBoss();
@@ -110,7 +125,10 @@ void Game::StartGame()
     bossFight = false;
     bossDefeated = 0;
     arenaStart = 0;
+    tries = maxTries;
+    victory = false;
     enemyDead.assign(EnemyTotal(level), 0);
+    enemyDeadCommitted.assign(EnemyTotal(level), 0);
     checkpoint = level.spawn;
     nextCheckpoint = 0;
     player.Reset(level.spawn);
@@ -123,6 +141,8 @@ void Game::StartGame()
     shake = 0;
     fade = 1;
     clearTimer = 0;
+    audio.StartMusic();
+    if (!skipActCards) ShowActCard(1, Scene::Play);
 }
 
 void Game::BuildEnemies()
@@ -176,6 +196,7 @@ void Game::Respawn()
     bullets.clear();
     particles.clear();
     booms.clear();
+    enemyDead = enemyDeadCommitted;
     BuildEnemies();
     ResetBoss();
     bossFight = false;
@@ -185,6 +206,7 @@ void Game::Respawn()
     camX = Clampf(checkpoint.x - VW * 0.4f, 0, level.w * TILE - VW);
     scene = Scene::Play;
     fade = 1;
+    audio.StartMusic();
 }
 
 void Game::Update(float dt, Input in)
@@ -197,6 +219,7 @@ void Game::Update(float dt, Input in)
         case Scene::Menu: UpdateMenu(dt, in); break;
         case Scene::Settings: UpdateSettings(dt, in); break;
         case Scene::Controls: UpdateControls(dt, in); break;
+        case Scene::ActCard: UpdateActCard(dt); break;
         case Scene::Play: UpdatePlay(dt, in); break;
         case Scene::Pause: UpdatePause(dt, in); break;
         case Scene::Clear: UpdateClear(dt); break;
@@ -236,11 +259,37 @@ void Game::UpdateMenu(float, Input& in)
 
 void Game::UpdateControls(float, Input& in)
 {
-    if (in.confirmPressed || in.cancelPressed || in.pausePressed ||
-        in.jumpPressed || in.shootPressed || in.upPressed || in.downPressed ||
-        in.leftPressed || in.rightPressed) {
-        audio.Play(audio.uiSelect, 0.9f, 0.6f);
-        scene = controlsReturn;
+    if (!in.cancelPressed) return;
+    audio.Play(audio.uiSelect, 0.9f, 0.6f);
+    scene = controlsReturn;
+}
+
+void Game::ShowActCard(int act, Scene next)
+{
+    actIndex = act;
+    actNext = next;
+    actTimer = 3.0f;
+    if (skipActCards) {
+        scene = next;
+        if (next == Scene::Menu) {
+            menuIndex = 0;
+            timer = 0;
+            audio.StartMusic();
+        }
+        return;
+    }
+    scene = Scene::ActCard;
+}
+
+void Game::UpdateActCard(float dt)
+{
+    actTimer -= dt;
+    if (actTimer > 0) return;
+    scene = actNext;
+    if (actNext == Scene::Menu) {
+        menuIndex = 0;
+        timer = 0;
+        audio.StartMusic();
     }
 }
 
@@ -369,13 +418,21 @@ void Game::DamagePlayer(int dmg)
     audio.Play(audio.hurt, 0.95f, 0.7f);
     SpawnBurst({player.pos.x, player.pos.y - 20}, {230, 62, 62, 255}, 10, 160, 280);
     if (player.hp <= 0) {
-        player.hp = 0;
-        player.dead = true;
-        player.deathT = 1.4f;
-        SpawnBoom({player.pos.x, player.pos.y - 20}, 1.0f);
-        audio.Play(audio.explosionBig, 0.75f, 0.8f);
-        shake = 8;
+        KillPlayer();
     }
+}
+
+void Game::KillPlayer()
+{
+    if (player.dead) return;
+    player.hp = 0;
+    player.dead = true;
+    tries = std::max(0, tries - 1);
+    player.deathT = tries == 0 ? 2.4f : 1.4f;
+    SpawnBoom({player.pos.x, player.pos.y - 20}, 1.0f);
+    audio.Play(audio.explosionBig, 0.75f, 0.8f);
+    shake = 8;
+    if (tries == 0) audio.StopMusic();
 }
 
 void Game::UpdatePlay(float dt, Input& in)
@@ -393,8 +450,10 @@ void Game::UpdatePlay(float dt, Input& in)
            player.pos.x >= level.checkpoints[nextCheckpoint].x - 4) {
         checkpoint = level.checkpoints[nextCheckpoint];
         nextCheckpoint++;
+        enemyDeadCommitted = enemyDead;
         audio.Play(audio.checkpoint, 1.1f, 0.6f);
         SpawnBurst({checkpoint.x, checkpoint.y - 24}, {242, 193, 78, 255}, 14, 130, 220);
+        if (!skipActCards) ShowActCard((int)nextCheckpoint + 1, Scene::Play);
     }
 
     if (!bossFight && bossDefeated < (int)level.bossTriggers.size() &&
@@ -408,17 +467,34 @@ void Game::UpdatePlay(float dt, Input& in)
         shake = 6;
         audio.Play(audio.stomp, 0.7f, 0.6f);
         SpawnBurst({bp.x, bp.y - 70}, {200, 190, 170, 255}, 22, 180, 220);
+        bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
+                                     [](const Bullet& b) { return !b.fromPlayer; }),
+                      bullets.end());
     }
 
-    for (auto& e : enemies) {
-        if (!e.active && fabsf(e.pos.x - player.pos.x) < 340.0f &&
-            fabsf(e.pos.y - player.pos.y) < 140.0f) {
-            e.active = true;
-            SpawnBurst({e.pos.x, e.pos.y - 14}, {180, 170, 150, 255}, 5, 80, 120);
+    if (!bossFight) {
+        for (auto& e : enemies) {
+            if (!e.active && fabsf(e.pos.x - player.pos.x) < 340.0f &&
+                fabsf(e.pos.y - player.pos.y) < 140.0f) {
+                e.active = true;
+                SpawnBurst({e.pos.x, e.pos.y - 14}, {180, 170, 150, 255}, 5, 80, 120);
+            }
+        }
+        for (auto& e : enemies) e.Update(dt, *this);
+    }
+    if (boss.active) boss.Update(dt, *this);
+
+    if (boss.active && !boss.dying) {
+        Rectangle bb = boss.Hitbox();
+        if (CheckCollisionRecs(bb, player.Hitbox())) {
+            if (player.pos.x < boss.pos.x) player.pos.x = bb.x - 7.01f;
+            else player.pos.x = bb.x + bb.width + 7.01f;
+            player.pos.x = std::clamp(player.pos.x, arenaStart + 8.0f,
+                                      arenaStart + VW - 16.0f);
+            player.vel.x = 0;
+            if (player.invuln <= 0) DamagePlayer(1);
         }
     }
-    for (auto& e : enemies) e.Update(dt, *this);
-    if (boss.active) boss.Update(dt, *this);
 
     for (size_t i = 0; i < bullets.size();) {
         Bullet& b = bullets[i];
@@ -451,7 +527,7 @@ void Game::UpdatePlay(float dt, Input& in)
                 DamagePlayer(b.damage);
                 dead = true;
             }
-            if (b.pos.x < camX - 80) dead = true;
+            if (b.pos.x < camX - 80 || b.pos.x > camX + VW + 80) dead = true;
         } else if (!dead && b.fromPlayer) {
             for (auto& e : enemies) {
                 if (!e.alive || !e.active) continue;
@@ -533,18 +609,33 @@ void Game::OnBossDefeated()
     boss.active = false;
 
     if (bossDefeated >= (int)level.bossTriggers.size()) {
+        victory = true;
         scene = Scene::Clear;
         clearTimer = 0;
-        bullets.clear();
-        particles.clear();
-        booms.clear();
-        audio.Play(audio.clearSfx, 1.0f, 0.85f);
+        audio.StopMusic();
+        audio.PlayJingle(audio.victory, 0.9f);
+        // Keep the final battlefield: boss wreck, player, particles and explosions.
+        boss.active = false;
+        boss.dying = true;
+        boss.dead = false;
+        shake = 0;
     } else {
         player.hp = std::min(player.maxHp, player.hp + 2);
         audio.Play(audio.clearSfx, 1.0f, 0.6f);
         SpawnBurst({player.pos.x, player.pos.y - 20}, {242, 193, 78, 255}, 24, 150, 120);
         shake = 6;
     }
+}
+
+void Game::LoseGame()
+{
+    victory = false;
+    scene = Scene::Clear;
+    clearTimer = 0;
+    bossFight = false;
+    shake = 0;
+    audio.StopMusic();
+    audio.PlayJingle(audio.lose, 0.9f);
 }
 
 void Game::UpdatePause(float, Input& in)
@@ -584,18 +675,24 @@ void Game::UpdatePause(float, Input& in)
 void Game::UpdateClear(float dt)
 {
     clearTimer += dt;
-    if (clearTimer > 2.4f) {
-        bool any = input.confirmPressed || input.cancelPressed || input.pausePressed ||
-                   input.jumpPressed || input.shootPressed ||
-                   input.upPressed || input.downPressed ||
-                   input.leftPressed || input.rightPressed || GetKeyPressed() != 0;
-        if (any) {
-            scene = Scene::Menu;
-            menuIndex = 0;
-            timer = 0;
-            particles.clear();
-            booms.clear();
-        }
+    float gate = victory ? 3.0f : 1.2f;
+    if (clearTimer <= gate) return;
+
+    bool any = input.confirmPressed || input.cancelPressed || input.pausePressed ||
+               input.jumpPressed || input.shootPressed ||
+               input.upPressed || input.downPressed ||
+               input.leftPressed || input.rightPressed || GetKeyPressed() != 0;
+    if (!any) return;
+
+    particles.clear();
+    booms.clear();
+    if (victory) {
+        ShowActCard(7, Scene::Menu);
+    } else {
+        scene = Scene::Menu;
+        menuIndex = 0;
+        timer = 0;
+        audio.StartMusic();
     }
 }
 
@@ -605,6 +702,7 @@ void Game::Draw()
         case Scene::Menu: DrawMenu(); break;
         case Scene::Settings: DrawSettings(); break;
         case Scene::Controls: DrawControls(); break;
+        case Scene::ActCard: DrawActCard(); break;
         case Scene::Play: DrawPlay(); break;
         case Scene::Pause: DrawPause(); break;
         case Scene::Clear: DrawClear(); break;
@@ -689,17 +787,33 @@ void Game::DrawControls()
 
     const char* labels[7] = {"MOVE", "JUMP", "SHOOT", "AIM UP", "PAUSE", "GAMEPAD", "BACK"};
     const char* values[7] = {"A D  OR ARROW KEYS", "SPACE OR Z", "J X K",
-                             "W OR UP", "ESC OR P", "STICK A X START", "ESC OR A"};
+                             "W OR UP", "ESC OR P", "STICK A X START", "ESC OR B"};
     for (int i = 0; i < 7; i++) {
         int y = 74 + i * 23;
         Text(art, labels[i], 80, (float)y, 1, ACCENT);
         Text(art, values[i], 196, (float)y, 1, {230, 230, 240, 255});
     }
-    Text(art, "PRESS ANY KEY", (VW - TextW("PRESS ANY KEY", 1)) / 2, 232, 1,
-         {170, 164, 188, 255});
 }
 
-void Game::DrawPlay()
+void Game::DrawActCard()
+{
+    DrawRectangle(0, 0, (int)VW, (int)VH, {8, 8, 14, 255});
+    if (art.logo.id) DrawTexture(art.logo, (int)((VW - art.logo.width) / 2), 24, WHITE);
+
+    DrawRectangle(80, 96, 320, 1, {90, 78, 110, 255});
+    char label[24];
+    snprintf(label, sizeof(label), "ACT %s", ACT_NUMBERS[actIndex]);
+    TextShadow(art, label, (VW - TextW(label, 2)) / 2, 110, 2, ACCENT);
+
+    const char* title = ACT_TITLES[actIndex];
+    TextShadow(art, title, (VW - TextW(title, 4)) / 2, 140, 4, {236, 232, 244, 255});
+
+    DrawRectangle(80, 186, 320, 1, {90, 78, 110, 255});
+    const char* quote = ACT_QUOTES[actIndex];
+    TextShadow(art, quote, (VW - TextW(quote, 1)) / 2, 204, 1, {170, 164, 188, 255});
+}
+
+void Game::DrawWorld()
 {
     level.DrawBackground(art, camX);
     DrawRectangle(0, 224, (int)VW, 46, {10, 12, 16, 255});
@@ -758,6 +872,15 @@ void Game::DrawPlay()
     }
 
     EndMode2D();
+}
+
+void Game::DrawPlay()
+{
+    DrawWorld();
+    if (player.dead && tries == 0) {
+        float t = std::clamp(1.0f - player.deathT / 2.4f, 0.0f, 1.0f);
+        DrawRectangle(0, 0, (int)VW, (int)VH, {50, 0, 0, (unsigned char)(t * 110)});
+    }
     DrawHud();
 }
 
@@ -782,26 +905,36 @@ void Game::DrawPause()
 
 void Game::DrawClear()
 {
-    float bx = level.bossTriggers.empty() ? 0 : level.bossTriggers.back().x;
-    level.DrawBackground(art, bx);
-    Camera2D cam = {{0, 0}, {bx, 0}, 0, 1};
-    BeginMode2D(cam);
-    level.DrawTiles(art, bx);
-    level.DrawDecor(art, bx);
-    EndMode2D();
+    DrawWorld();
+    DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, (unsigned char)(victory ? 100 : 120)});
 
-    DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 215});
-    if (art.logo.id) DrawTexture(art.logo, (int)((VW - art.logo.width) / 2), 16, WHITE);
+    if (victory) {
+        const char* act = "ACT VI - THE TIDE RECEDES";
+        TextShadow(art, act, (VW - TextW(act, 1)) / 2, 46, 1, ACCENT);
+        DrawRectangle(80, 64, 320, 1, {120, 100, 70, 180});
 
-    if (clearTimer < 2.4f) {
-        DrawRectangle(70, 108, 340, 34, {8, 8, 14, 120});
-        Text(art, "CONGRATULATIONS!", (VW - TextW("CONGRATULATIONS!", 2)) / 2, 114, 2, ACCENT);
+        if (clearTimer < 3.0f) {
+            const char* msg = "CONGRATULATIONS!";
+            TextShadow(art, msg, (VW - TextW(msg, 4)) / 2, 96, 4, ACCENT);
+        } else {
+            const char* msg = "GAME OVER";
+            TextShadow(art, msg, (VW - TextW(msg, 5)) / 2, 92, 5, ACCENT);
+            if (fmodf(clearTimer, 1.0f) < 0.65f) {
+                const char* key = "PRESS ANY KEY";
+                TextShadow(art, key, (VW - TextW(key, 2)) / 2, 158, 2,
+                           {240, 236, 248, 255});
+            }
+        }
     } else {
-        DrawRectangle(90, 96, 300, 92, {8, 8, 14, 130});
-        Text(art, "GAME OVER", (VW - TextW("GAME OVER", 4)) / 2, 108, 4, ACCENT);
-        if (fmodf(clearTimer, 1.0f) < 0.65f) {
-            Text(art, "PRESS ANY KEY", (VW - TextW("PRESS ANY KEY", 1)) / 2, 164, 1,
-                 {235, 232, 242, 255});
+        DrawRectangle(0, 0, (int)VW, (int)VH, {80, 0, 0, 26});
+        const char* msg = "GAME OVER";
+        TextShadow(art, msg, (VW - TextW(msg, 5)) / 2, 100, 5, ACCENT);
+        const char* sub = "NO TRIES LEFT";
+        TextShadow(art, sub, (VW - TextW(sub, 1)) / 2, 152, 1, {200, 190, 208, 255});
+        if (clearTimer > 1.2f && fmodf(clearTimer, 1.0f) < 0.65f) {
+            const char* key = "PRESS ANY KEY";
+            TextShadow(art, key, (VW - TextW(key, 2)) / 2, 172, 2,
+                       {240, 236, 248, 255});
         }
     }
 }
@@ -811,6 +944,10 @@ void Game::DrawHud()
     for (int i = 0; i < player.maxHp; i++) {
         Color c = i < player.hp ? WHITE : Color{58, 50, 64, 255};
         DrawTexture(art.hudHp, 10 + i * 14, 8, c);
+    }
+    for (int i = 0; i < maxTries; i++) {
+        Color c = i < tries ? WHITE : Color{58, 50, 64, 255};
+        DrawTexture(art.hudTry, 10 + i * 13, 24, c);
     }
 
     if (bossFight && boss.active && !boss.dead && !boss.dying) {

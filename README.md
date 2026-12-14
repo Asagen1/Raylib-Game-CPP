@@ -1,29 +1,34 @@
-# IRON TIDE
+# IRON TIDE: THE SEVENTH WAVE
 
-A 2D run-and-gun campaign in C++17 with raylib. Pixel art at a fixed 480x270
-internal resolution, integer-scaled with nearest-neighbour filtering. You start
-on a main menu, fight through four jungle/industrial arenas, and clear the game
-by destroying all four bosses.
+A seven-act 2D run-and-gun in C++17 with raylib. Pixel art at a fixed 480x270
+internal resolution, integer-scaled with nearest-neighbour filtering. Rook
+returns to the Meridian atoll to shut down the autonomous war fleet that killed
+his squad, and finds the fleet is the only thing holding back what is rising
+from the deep.
 
 | Menu | Play |
 | --- | --- |
 | ![Main menu](docs/menu.png) | ![Gameplay](docs/play.png) |
 
-| Controls | Gunship |
+| Controls | Act card |
 | --- | --- |
-| ![Controls](docs/controls.png) | ![Gunship](docs/gunship.png) |
+| ![Controls](docs/controls.png) | ![Act card](docs/act.png) |
 
-| Siege tank | Artillery walker |
+| Gunship | Siege tank |
 | --- | --- |
-| ![Tank](docs/tank.png) | ![Walker](docs/walker.png) |
+| ![Gunship](docs/gunship.png) | ![Tank](docs/tank.png) |
 
-| Final boss | Game over |
+| Artillery walker | Iron Mammoth |
 | --- | --- |
-| ![Mammoth](docs/boss.png) | ![Game over](docs/clear.png) |
+| ![Walker](docs/walker.png) | ![Mammoth](docs/boss.png) |
 
-More: [settings](docs/settings.png), [pause](docs/pause.png),
-[mid-stage](docs/mid.png), [pit](docs/pit.png),
-[congratulations](docs/congrats.png).
+| Congratulations | Game over |
+| --- | --- |
+| ![Congratulations](docs/congrats.png) | ![Game over](docs/clear.png) |
+
+| Defeat |
+| --- |
+| ![Defeat](docs/lose.png) |
 
 ## Build
 
@@ -54,37 +59,62 @@ the project; `settings.cfg` is written next to `assets/`.
 | Aim up | W or Up | D-pad up |
 | Pause | Esc or P | Start |
 | Menus | Enter / Space, arrows | A, D-pad |
+| Back | Esc | B |
 
 The same table is available in-game under **CONTROLS** on the main menu and in
-the pause menu. Gamepad support uses the first connected controller.
+the pause menu. The panel closes only on Back.
 
 ## Game
 
-- Six HP segments, brief invulnerability after a hit, coyote time and variable
-  jump height.
-- Four checkpoints, one before each boss arena.
-- Enemies are dormant until the player is close, then activate; enemies you
-  have already killed stay dead when you die and respawn at a checkpoint.
-- Four boss fights:
-  - **Gunship** - hovers, strafes, fires missile volleys and aimed bursts.
-  - **Siege tank** - ground pressure, cannon shells, machine-gun bursts and
-    shockwave slams.
-  - **Artillery walker** - laser sweeps, missile racks and cannon fire.
-  - **Iron Mammoth** - the final three-phase mech: shockwaves, missiles,
-    bursts and a sweeping laser.
-- Defeating a boss opens the next segment and restores two HP. Defeating the
-  final boss shows **CONGRATULATIONS!**, then **GAME OVER**, then waits for any
-  key.
+- Seven-act campaign: **Shorefall**, **The Sky Bleeds**, **The Foundry**,
+  **The Long March**, **The Iron Mammoth**, **The Tide Recedes**, and
+  **What Rises Next**. Act cards mark the transitions.
+- **Three tries**, shown as three pips under the HP bar. Losing all six HP
+  consumes a try, fades the screen, and respawns you at the last checkpoint.
+  Losing the third try stops the BGM and shows a defeat screen.
+- **Checkpoint-scoped kills:** kills are committed when you reach a checkpoint.
+  Enemies killed after that checkpoint come back if you die; enemies killed
+  before it stay dead.
+- **Boss lockout:** regular enemies stay dormant during a boss fight. The next
+  lane cannot shoot you through the arena.
+- **Solid bosses:** the player is pushed out of a boss body and cannot shoot
+  from inside it. Bosses chase in both directions, and their lasers and
+  shockwaves fire toward the player's side.
+- **Four bosses:** Gunship, Siege Tank, Artillery Walker, Iron Mammoth. HP is
+  480 / 640 / 800 / 1000.
+- **Layout:** platforms are high enough to walk under (row 10 or above), ground
+  crates were removed, and all 34 surfaces are validated as jump-reachable.
+- Victory and defeat screens keep the frozen battlefield and characters behind
+  the text. No gray text boxes; CONGRATULATIONS is large, and both endings have
+  dedicated CC0 jingles. The BGM stops for them and restarts at the menu.
 - Settings (fullscreen, integer scale, screen shake, master/music/SFX volume)
   are persisted in `settings.cfg`.
-- The 33 platform surfaces are validated as jump-reachable by
-  `tools/make_level.py`.
+
+## Story
+
+**Logline:** A disgraced coastal-defense pilot returns to the atoll that built
+him to shut down the autonomous war fleet that killed his squad — and finds the
+fleet is the only thing standing between the world and what is rising from the
+deep.
+
+| Act | In game | Boss |
+| --- | --- | --- |
+| I — Shorefall | Start to first arena | — |
+| II — The Sky Bleeds | Gunship arena | Gunship |
+| III — The Foundry | Tank arena | Siege Tank |
+| IV — The Long March | Walker arena | Artillery Walker |
+| V — The Iron Mammoth | Final arena | Iron Mammoth |
+| VI — The Tide Recedes | Victory sequence | — |
+| VII — What Rises Next | Epilogue card | — |
+
+The full story bible and the development report live in Google Docs (links in
+the project report).
 
 ## Regenerating assets
 
 ```powershell
 python tools/pixelart.py     # sprites, bosses, tiles, backgrounds, font, logo, effects
-python tools/make_level.py   # assets/level.txt + platform reachability check
+python tools/make_level.py   # assets/level.txt + reachability/clipping checks
 python tools/fetch_audio.py  # CC0 audio downloads (network required)
 ```
 
@@ -97,6 +127,7 @@ cohesive. `tools/pixelart.py` is the single source of truth for every sprite.
 .\build\game.exe --shot menu
 .\build\game.exe --shot settings
 .\build\game.exe --shot controls
+.\build\game.exe --shot act
 .\build\game.exe --shot play
 .\build\game.exe --shot mid
 .\build\game.exe --shot pit
@@ -107,19 +138,22 @@ cohesive. `tools/pixelart.py` is the single source of truth for every sprite.
 .\build\game.exe --shot boss
 .\build\game.exe --shot congrats
 .\build\game.exe --shot clear
+.\build\game.exe --shot lose
 .\build\game.exe --smoke
 ```
 
 `--shot` renders one state to `screens/<name>.png` at 3x. `--smoke` runs a
-scripted 30-second session, then a campaign test that triggers and defeats all
-four bosses, checks the game-over key press, and verifies enemy activation and
-death persistence. It exits non-zero on a crash.
+scripted 30-second session, a four-boss campaign test, checkpoint kill memory,
+boss lockout, solid boss body, two-sided shockwave and laser checks, the
+three-try loss flow, act-card advance, and controls close-on-back. It exits
+non-zero on a crash.
 
 ## Scope
 
 Included: one continuous stage split into four combat segments, four
-checkpoints, three enemy types, four bosses, menu, pause, settings, controls
-panel, HUD, game-over sequence, keyboard and gamepad.
+checkpoints, three enemy types, four bosses, seven narrative acts, menu, pause,
+settings, controls panel, HUD, tries, victory and defeat sequences, keyboard and
+gamepad.
 
 Not included: touch controls (the phone app is a remote for the desktop),
 separate level select, progression saves, multiplayer.
@@ -133,5 +167,9 @@ separate level select, progression saves, multiplayer.
   [open-game-sfx-index](https://github.com/Mcamento8/open-game-sfx-index).
 - Music: "8-Bit Battle Loop" by Wolfgang_, CC0, via
   [OpenGameArt](https://opengameart.org/content/8-bit-battle-loop).
+- Victory fanfare: "Victory Fanfare" by ARoachIFoundOnMyPillow, CC0, via
+  [OpenGameArt](https://opengameart.org/content/victory-fanfare).
+- Loss jingle: "Lose Game Short Music Clip" by Robin Lamb, CC0, via
+  [OpenGameArt](https://opengameart.org/content/lose-game-short-music-clip).
 - All sprites, tiles, backgrounds, font, logo, bosses and effects were generated
   for this project by `tools/pixelart.py`.

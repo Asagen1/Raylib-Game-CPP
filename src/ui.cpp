@@ -38,6 +38,17 @@ void Panel(float x, float y, float w, float h)
     DrawRectangle((int)x + 1, (int)y + 1, (int)w - 2, 1, {70, 62, 92, 255});
 }
 
+void TextShadow(const Art& a, const char* s, float x, float y, int scale, Color c)
+{
+    Color outline = {6, 6, 10, 220};
+    Text(a, s, x - 1, y, scale, outline);
+    Text(a, s, x + 1, y, scale, outline);
+    Text(a, s, x, y - 1, scale, outline);
+    Text(a, s, x, y + 1, scale, outline);
+    Text(a, s, x + 2, y + 2, scale, {0, 0, 0, 180});
+    Text(a, s, x, y, scale, c);
+}
+
 void Sprite(const Texture2D& t, float x, float y, bool flip, Color tint, float scale)
 {
     if (t.id == 0) return;

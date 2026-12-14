@@ -63,6 +63,7 @@ bool Art::Load()
     spark = LoadOne("fx_spark", ok);
 
     hudHp = LoadOne("hud_hp", ok);
+    hudTry = LoadOne("hud_try", ok);
     hudAmmo = LoadOne("hud_ammo", ok);
     cursor = LoadOne("cursor", ok);
     logo = LoadOne("logo", ok);
@@ -107,6 +108,7 @@ void Art::Unload()
     UnloadTexture(shockwave);
     UnloadTexture(spark);
     UnloadTexture(hudHp);
+    UnloadTexture(hudTry);
     UnloadTexture(hudAmmo);
     UnloadTexture(cursor);
     UnloadTexture(logo);

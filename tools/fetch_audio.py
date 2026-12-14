@@ -30,6 +30,11 @@ PICKS = {
 
 MUSIC_URL = "https://opengameart.org/sites/default/files/8BitBattleLoop.ogg"
 
+JINGLES = {
+    "victory": "https://opengameart.org/sites/default/files/fanfare1_0.ogg",
+    "lose": "https://opengameart.org/sites/default/files/losegamemusic.ogg",
+}
+
 
 def fetch(url, path):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -53,6 +58,10 @@ def main():
         print("ok", name, os.path.getsize(path))
     fetch(MUSIC_URL, os.path.join(OUT, "battle_loop.ogg"))
     print("ok battle_loop", os.path.getsize(os.path.join(OUT, "battle_loop.ogg")))
+    for name, url in JINGLES.items():
+        path = os.path.join(OUT, name + ".ogg")
+        fetch(url, path)
+        print("ok", name, os.path.getsize(path))
 
 
 if __name__ == "__main__":

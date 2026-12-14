@@ -78,6 +78,7 @@ static void SaveShot(Game& g, const char* name)
 static void SetupShot(Game& g, const std::string& name)
 {
     g.settings.shake = false;
+    g.skipActCards = true;
 
     if (name == "menu") {
         g.scene = Scene::Menu;
@@ -91,6 +92,11 @@ static void SetupShot(Game& g, const std::string& name)
         g.scene = Scene::Controls;
         g.controlsReturn = Scene::Menu;
         for (int i = 0; i < 10; i++) g.Update(1.0f / 60.0f, Input{});
+    } else if (name == "act") {
+        g.scene = Scene::ActCard;
+        g.actIndex = 5;
+        g.actTimer = 1.5f;
+        g.fade = 0;
     } else if (name == "play" || name == "pause" || name == "mid" || name == "pit") {
         g.StartGame();
         g.player.invuln = 0;
@@ -150,17 +156,36 @@ static void SetupShot(Game& g, const std::string& name)
         g.SpawnBullet({arena + 95, 214}, {340, 0}, 10, BulletKind::Player, true);
         g.SpawnBoom({arena + 150, 160}, 0.9f);
         g.SpawnBurst({arena + 100, 180}, {255, 200, 120, 255}, 16, 150, 120);
-    } else if (name == "clear" || name == "congrats") {
+    } else if (name == "clear" || name == "congrats" || name == "lose") {
         g.StartGame();
         g.scene = Scene::Clear;
+        g.victory = name != "lose";
         g.camX = 5760;
+        g.player.pos = {5900, 224};
+        g.player.invuln = 0;
         g.fade = 0;
-        g.clearTimer = name == "clear" ? 3.2f : 1.2f;
+        g.boss.Reset(BossType::Mammoth, {6032, 224}, 5760);
+        g.boss.hp = 400;
+        g.boss.phase = 2;
+        g.boss.active = g.victory;
+        g.boss.dying = g.victory;
+        g.boss.dead = false;
+        g.boss.state = g.victory ? BossState::Dying : BossState::Idle;
+        if (!g.victory) {
+            g.player.dead = true;
+            g.player.deathT = 0;
+            g.tries = 0;
+        }
+        g.clearTimer = name == "clear" ? 3.4f : (name == "congrats" ? 1.2f : 1.6f);
+        g.SpawnBoom({6000, 140}, 1.0f);
+        g.SpawnBoom({5940, 200}, 0.8f);
+        g.SpawnBurst({5960, 170}, {255, 200, 120, 255}, 20, 130, 100);
     }
 }
 
 static int RunSmoke(Game& g)
 {
+    g.skipActCards = true;
     g.StartGame();
     for (int frame = 0; frame < 1800; frame++) {
         Input in;
@@ -177,7 +202,7 @@ static int RunSmoke(Game& g)
     }
     TraceLog(LOG_INFO, "smoke complete");
 
-    // campaign: trigger and kill all four bosses, then test the end screen
+    // campaign: trigger and kill all four bosses, then the victory screens
     g.StartGame();
     g.player.invuln = 999;
     for (int i = 0; i < 4; i++) {
@@ -191,28 +216,143 @@ static int RunSmoke(Game& g)
         TraceLog(LOG_INFO, "campaign: boss %d defeated=%d scene=%d frames=%d", i,
                  g.bossDefeated, (int)g.scene, guard);
     }
-    for (int i = 0; i < 300; i++) g.Update(1.0f / 60.0f, Input{});
+    for (int i = 0; i < 400; i++) g.Update(1.0f / 60.0f, Input{});
     Input press;
     press.confirmPressed = true;
     g.Update(1.0f / 60.0f, press);
     TraceLog(LOG_INFO, "campaign end scene=%d", (int)g.scene);
 
-    // enemy activation + persistence across a death
+    // checkpoint-scoped enemy memory
     g.StartGame();
     bool activeAtStart = false;
     for (auto& e : g.enemies) activeAtStart = activeAtStart || e.active;
-    int killedId = g.enemies.empty() ? -1 : g.enemies[0].id;
+    int killedBefore = g.enemies.empty() ? -1 : g.enemies[0].id;
     if (!g.enemies.empty()) {
         g.enemies[0].active = true;
         g.SpawnBullet({g.enemies[0].pos.x, g.enemies[0].pos.y - 20}, {0, 0}, 999,
                       BulletKind::Player, true);
         g.Update(1.0f / 60.0f, Input{});
     }
+    g.player.pos = {g.level.checkpoints[0].x + 12, 224};
+    g.Update(1.0f / 60.0f, Input{});  // commits the kills so far
+    int killedAfter = -1;
+    for (auto& e : g.enemies) {
+        if (e.alive && e.id != killedBefore) {
+            e.active = true;
+            killedAfter = e.id;
+            g.SpawnBullet({e.pos.x, e.pos.y - 20}, {0, 0}, 999, BulletKind::Player, true);
+            g.Update(1.0f / 60.0f, Input{});
+            break;
+        }
+    }
     g.Respawn();
-    bool stillThere = false;
-    for (auto& e : g.enemies) stillThere = stillThere || e.id == killedId;
-    TraceLog(LOG_INFO, "enemy check: activeAtStart=%d killedId=%d respawned=%d",
-             activeAtStart, killedId, stillThere);
+    bool beforePresent = false, afterPresent = false;
+    for (auto& e : g.enemies) {
+        if (e.id == killedBefore) beforePresent = true;
+        if (e.id == killedAfter) afterPresent = true;
+    }
+    TraceLog(LOG_INFO, "memory: activeAtStart=%d beforeCheckpoint=%d afterCheckpoint=%d",
+             activeAtStart, beforePresent, afterPresent);
+
+    // boss lockout: the next lane must not activate while a boss lives
+    g.StartGame();
+    g.player.invuln = 999;
+    g.player.pos = {1900, 224};
+    g.Update(1.0f / 60.0f, Input{});
+    for (int i = 0; i < 120; i++) g.Update(1.0f / 60.0f, Input{});
+    bool lockoutNext = true;
+    for (auto& e : g.enemies) {
+        if (e.pos.x > g.arenaStart + 500 && e.pos.x < g.arenaStart + 700 && e.active)
+            lockoutNext = false;
+    }
+    TraceLog(LOG_INFO, "boss lockout: fight=%d nextLaneActive=%d", g.bossFight, !lockoutNext);
+
+    // solid boss body
+    g.StartGame();
+    g.bossDefeated = 1;
+    g.player.invuln = 999;
+    g.player.pos = {3152, 224};
+    g.Update(1.0f / 60.0f, Input{});
+    bool insideBoss = CheckCollisionRecs(g.player.Hitbox(), g.boss.Hitbox());
+    TraceLog(LOG_INFO, "boss body: overlapAfterPush=%d playerX=%.0f", insideBoss,
+             g.player.pos.x);
+
+    // shockwave must chase the player to the right
+    g.StartGame();
+    g.bossDefeated = 1;
+    g.bossFight = true;
+    g.arenaStart = 2880;
+    g.player.pos = {3350, 224};
+    g.camX = 2880;
+    g.boss.Reset(BossType::Tank, {3152, 224}, 2880);
+    g.boss.state = BossState::StompWind;
+    g.boss.timer = 0;
+    g.Update(1.0f / 60.0f, Input{});
+    bool shockRight = false;
+    for (auto& b : g.bullets)
+        if (b.kind == BulletKind::Shockwave && b.vel.x > 0) shockRight = true;
+    TraceLog(LOG_INFO, "two-sided attack: rightShockwave=%d", shockRight);
+
+    // laser must also sweep toward the right
+    g.StartGame();
+    g.bossDefeated = 2;
+    g.bossFight = true;
+    g.arenaStart = 4320;
+    g.camX = 4320;
+    g.player.pos = {4720, 224};
+    g.player.invuln = 0;
+    g.player.hp = 6;
+    g.boss.Reset(BossType::Walker, {4592, 224}, 4320);
+    g.boss.laserRight = true;
+    g.boss.state = BossState::Laser;
+    g.boss.timer = 0.5f;
+    int hpBeforeLaser = g.player.hp;
+    g.Update(1.0f / 60.0f, Input{});
+    TraceLog(LOG_INFO, "two-sided laser: before=%d after=%d", hpBeforeLaser, g.player.hp);
+
+    // non-final death consumes exactly one try
+    g.StartGame();
+    g.tries = 3;
+    g.player.hp = 1;
+    g.player.invuln = 0;
+    g.DamagePlayer(1);
+    for (int i = 0; i < 110; i++) g.Update(1.0f / 60.0f, Input{});
+    TraceLog(LOG_INFO, "respawn: tries=%d scene=%d hp=%d", g.tries, (int)g.scene, g.player.hp);
+
+    // three-try loss flow
+    g.StartGame();
+    g.tries = 1;
+    g.player.hp = 1;
+    g.player.invuln = 0;
+    g.DamagePlayer(1);
+    for (int i = 0; i < 250; i++) g.Update(1.0f / 60.0f, Input{});
+    bool lost = g.scene == Scene::Clear && !g.victory && g.tries == 0;
+    Input lossKey;
+    lossKey.confirmPressed = true;
+    g.Update(1.0f / 60.0f, lossKey);
+    TraceLog(LOG_INFO, "loss: tries=%d lostScreen=%d afterKeyScene=%d", g.tries, lost,
+             (int)g.scene);
+
+    // act card auto-advance
+    g.skipActCards = false;
+    g.StartGame();
+    bool actShown = g.scene == Scene::ActCard;
+    for (int i = 0; i < 220; i++) g.Update(1.0f / 60.0f, Input{});
+    TraceLog(LOG_INFO, "act card: shown=%d advanced=%d", actShown, g.scene == Scene::Play);
+    g.skipActCards = true;
+
+    // controls close on back only
+    g.scene = Scene::Controls;
+    g.controlsReturn = Scene::Menu;
+    Input confirmOnly;
+    confirmOnly.confirmPressed = true;
+    g.Update(1.0f / 60.0f, confirmOnly);
+    bool confirmIgnored = g.scene == Scene::Controls;
+    Input backOnly;
+    backOnly.cancelPressed = true;
+    g.Update(1.0f / 60.0f, backOnly);
+    TraceLog(LOG_INFO, "controls: confirmIgnored=%d backScene=%d", confirmIgnored,
+             (int)g.scene);
     return 0;
 }
 

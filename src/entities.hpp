@@ -41,7 +41,7 @@ struct Boss {
     float hp = 600, maxHp = 600, timer = 1.0f, flash = 0, anim = 0, deathT = 0, bob = 0;
     int phase = 1, shots = 0, fired = 0, cycle = 0;
     BossState state = BossState::Idle;
-    bool active = false, dying = false, dead = false, facingLeft = true;
+    bool active = false, dying = false, dead = false, facingLeft = true, laserRight = false;
 
     Rectangle Hitbox() const;
     Rectangle Core() const;

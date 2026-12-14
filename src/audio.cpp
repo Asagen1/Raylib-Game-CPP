@@ -15,6 +15,17 @@ static Sound LoadSfx(const char* name, bool& ok)
     return s;
 }
 
+static Sound LoadJingle(const char* name, bool& ok)
+{
+    std::string path = Asset(TextFormat("audio/%s.ogg", name));
+    Sound s = LoadSound(path.c_str());
+    if (s.frameCount == 0) {
+        TraceLog(LOG_WARNING, "IRON TIDE: missing jingle %s.ogg", name);
+        ok = false;
+    }
+    return s;
+}
+
 void Audio::Load(const Settings& s)
 {
     if (!IsAudioDeviceReady()) InitAudioDevice();
@@ -38,6 +49,8 @@ void Audio::Load(const Settings& s)
     clearSfx = LoadSfx("clear", ok);
     laser = LoadSfx("laser", ok);
     checkpoint = LoadSfx("checkpoint", ok);
+    victory = LoadJingle("victory", ok);
+    lose = LoadJingle("lose", ok);
 
     music = LoadMusicStream(Asset("audio/battle_loop.ogg").c_str());
     if (music.frameCount == 0) {
@@ -45,6 +58,7 @@ void Audio::Load(const Settings& s)
     } else {
         music.looping = true;
         PlayMusicStream(music);
+        musicOn = true;
     }
     Apply(s);
     if (!ok) TraceLog(LOG_WARNING, "IRON TIDE: some sounds failed to load; running with the rest");
@@ -71,6 +85,8 @@ void Audio::Unload()
     UnloadSound(clearSfx);
     UnloadSound(laser);
     UnloadSound(checkpoint);
+    UnloadSound(victory);
+    UnloadSound(lose);
     CloseAudioDevice();
     ready = false;
 }
@@ -78,6 +94,7 @@ void Audio::Unload()
 void Audio::Apply(const Settings& s)
 {
     float master = std::clamp(s.master, 0, 10) / 10.0f;
+    masterVol = master;
     sfxVol = master * (std::clamp(s.sfx, 0, 10) / 10.0f);
     musicVol = master * (std::clamp(s.music, 0, 10) / 10.0f);
     if (ready && music.frameCount > 0) SetMusicVolume(music, musicVol);
@@ -91,7 +108,30 @@ void Audio::Play(Sound s, float pitch, float volume)
     PlaySound(s);
 }
 
+void Audio::PlayJingle(Sound s, float volume)
+{
+    if (!ready || s.frameCount == 0 || masterVol <= 0.001f) return;
+    SetSoundPitch(s, 1.0f);
+    SetSoundVolume(s, volume * masterVol);
+    PlaySound(s);
+}
+
+void Audio::StopMusic()
+{
+    if (!ready || !musicOn) return;
+    StopMusicStream(music);
+    musicOn = false;
+}
+
+void Audio::StartMusic()
+{
+    if (!ready || music.frameCount == 0 || musicOn) return;
+    PlayMusicStream(music);
+    SetMusicVolume(music, musicVol);
+    musicOn = true;
+}
+
 void Audio::Update()
 {
-    if (ready && music.frameCount > 0) UpdateMusicStream(music);
+    if (ready && musicOn && music.frameCount > 0) UpdateMusicStream(music);
 }
