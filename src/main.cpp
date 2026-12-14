@@ -149,6 +149,7 @@ static void SetupShot(Game& g, const std::string& name)
         g.camX = 0;
         g.boss.hp = g.boss.maxHp * 0.55f;
         g.boss.phase = 2;
+        for (auto& e : g.enemies) e.active = true;
         if (g.boss.type == BossType::Mammoth || g.boss.type == BossType::Walker) {
             g.boss.state = BossState::Laser;
             g.boss.timer = 0.6f;

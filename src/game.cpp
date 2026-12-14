@@ -15,17 +15,21 @@ static const char* ACT_NUMBERS[8] = {"", "I", "II", "III", "IV", "V", "VI", "VII
 static const char* ACT_TITLES[8] = {"", "SHOREFALL", "THE SKY BLEEDS", "THE FOUNDRY",
                                     "THE LONG MARCH", "THE IRON MAMMOTH",
                                     "THE TIDE RECEDES", "WHAT RISES NEXT"};
-static const char* ACT_QUOTES[8] = {"", "THE SEA GIVES BACK WHAT IT TOOK.",
-                                    "SKUA INBOUND. WATCH THE CANOPY.",
-                                    "THEY BUILT A WAR THAT NEVER SLEEPS.",
-                                    "THE CAUSEWAY REMEMBERS EVERY BOOT.",
-                                    "THE LAST DOOR IS A MACHINE.",
-                                    "THE WATER PULLS BACK.",
-                                    "THE HORIZON ANSWERS."};
 static const char* ACT_LEVELS[6] = {"", "levels/act1.txt", "levels/act2.txt",
                                     "levels/act3.txt", "levels/act4.txt",
                                     "levels/act5.txt"};
 static const int ACT_THEMES[6] = {0, 0, 1, 2, 3, 4};
+
+static Color EnemySkin(int act)
+{
+    switch (act) {
+        case 2: return {180, 210, 255, 255};  // storm blue
+        case 3: return {255, 200, 150, 255};  // foundry ember
+        case 4: return {170, 235, 215, 255};  // drowned teal
+        case 5: return {255, 160, 160, 255};  // core red
+        default: return WHITE;                // shore rust
+    }
+}
 
 static float Clampf(float v, float lo, float hi)
 {
@@ -534,16 +538,14 @@ void Game::UpdatePlay(float dt, Input& in)
         return;
     }
 
-    if (!bossFight) {
-        for (auto& e : enemies) {
-            if (!e.active && fabsf(e.pos.x - player.pos.x) < 340.0f &&
-                fabsf(e.pos.y - player.pos.y) < 140.0f) {
-                e.active = true;
-                SpawnBurst({e.pos.x, e.pos.y - 14}, {180, 170, 150, 255}, 5, 80, 120);
-            }
+    for (auto& e : enemies) {
+        if (!e.active && fabsf(e.pos.x - player.pos.x) < 340.0f &&
+            fabsf(e.pos.y - player.pos.y) < 140.0f) {
+            e.active = true;
+            SpawnBurst({e.pos.x, e.pos.y - 14}, {180, 170, 150, 255}, 5, 80, 120);
         }
-        for (auto& e : enemies) e.Update(dt, *this);
     }
+    for (auto& e : enemies) e.Update(dt, *this);
     if (boss.active) boss.Update(dt, *this);
 
     if (boss.active && !boss.dying) {
@@ -864,19 +866,13 @@ void Game::DrawControls()
 void Game::DrawActCard()
 {
     DrawRectangle(0, 0, (int)VW, (int)VH, {8, 8, 14, 255});
-    if (art.logo.id) DrawTexture(art.logo, (int)((VW - art.logo.width) / 2), 24, WHITE);
 
-    DrawRectangle(80, 96, 320, 1, {90, 78, 110, 255});
     char label[24];
     snprintf(label, sizeof(label), "ACT %s", ACT_NUMBERS[actIndex]);
-    TextShadow(art, label, (VW - TextW(label, 2)) / 2, 110, 2, ACCENT);
+    TextShadow(art, label, (VW - TextW(label, 2)) / 2, 116, 2, ACCENT);
 
     const char* title = ACT_TITLES[actIndex];
-    TextShadow(art, title, (VW - TextW(title, 4)) / 2, 140, 4, {236, 232, 244, 255});
-
-    DrawRectangle(80, 186, 320, 1, {90, 78, 110, 255});
-    const char* quote = ACT_QUOTES[actIndex];
-    TextShadow(art, quote, (VW - TextW(quote, 1)) / 2, 204, 1, {170, 164, 188, 255});
+    TextShadow(art, title, (VW - TextW(title, 4)) / 2, 146, 4, {236, 232, 244, 255});
 }
 
 void Game::DrawWorld()
@@ -909,7 +905,8 @@ void Game::DrawWorld()
         Text(art, "EXIT", ex - TextW("EXIT", 1) / 2, ey - 78, 1, ACCENT);
     }
 
-    for (auto& e : enemies) e.Draw(art);
+    Color enemySkin = EnemySkin(actIndex);
+    for (auto& e : enemies) e.Draw(art, enemySkin);
     if (boss.active || boss.dying) boss.Draw(art);
     player.Draw(art);
 
@@ -984,10 +981,6 @@ void Game::DrawClear()
     DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, (unsigned char)(victory ? 100 : 120)});
 
     if (victory) {
-        const char* act = "ACT VI - THE TIDE RECEDES";
-        TextShadow(art, act, (VW - TextW(act, 1)) / 2, 46, 1, ACCENT);
-        DrawRectangle(80, 64, 320, 1, {120, 100, 70, 180});
-
         if (clearTimer < 3.0f) {
             const char* msg = "CONGRATULATIONS!";
             TextShadow(art, msg, (VW - TextW(msg, 4)) / 2, 96, 4, ACCENT);
@@ -1023,12 +1016,6 @@ void Game::DrawHud()
     for (int i = 0; i < maxTries; i++) {
         Color c = i < tries ? WHITE : Color{58, 50, 64, 255};
         DrawTexture(art.hudTry, 10 + i * 13, 24, c);
-    }
-
-    if (actIndex >= 1 && actIndex <= 5) {
-        char label[48];
-        snprintf(label, sizeof(label), "ACT %s - %s", ACT_NUMBERS[actIndex], ACT_TITLES[actIndex]);
-        Text(art, label, VW - TextW(label, 1) - 10, 8, 1, {170, 164, 188, 255});
     }
 
     if (bossFight && boss.active && !boss.dead && !boss.dying) {

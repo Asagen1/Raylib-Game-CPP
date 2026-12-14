@@ -80,10 +80,10 @@ void Enemy::Update(float dt, Game& g)
     }
 }
 
-void Enemy::Draw(const Art& a) const
+void Enemy::Draw(const Art& a, Color skin) const
 {
     if (!alive || !active) return;
-    Color tint = flash > 0 ? Color{255, 140, 140, 255} : WHITE;
+    Color tint = flash > 0 ? Color{255, 140, 140, 255} : skin;
     if (type == EnemyType::Grunt) {
         int frame = (timer < 0.3f) ? 2 : ((int)(anim * 6) % 2);
         Sprite(a.grunt[frame], pos.x - 17, pos.y - 42, facingRight, tint);

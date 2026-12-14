@@ -94,6 +94,9 @@ the pause menu. The panel closes only on Back.
   flight deck in Act II, a concrete foundry with a hazard seam in Act III, a
   stepped causeway in Act IV, and the core fortress with pipe cover in Act V.
   Every platform is checked as jump-reachable by `tools/make_level.py`.
+- **Per-act enemy skins:** grunts, turrets, and drones are palette-shifted to
+  match each arena — shore rust, storm blue, foundry ember, drowned teal, and
+  core red. Acts II-V each field a small enemy squad alongside their boss.
 - Victory and defeat screens keep the frozen battlefield and characters behind
   the text. No gray text boxes; CONGRATULATIONS is large, and both endings have
   dedicated CC0 jingles. The BGM stops for them and restarts at the menu.

@@ -32,7 +32,7 @@ def platform(g, x0, x1, row, ch="="):
     fill(g, x0, x1, row, row, ch)
 
 
-def arena(theme, ground="#", platforms=(), decor=(), pipes=(), hazard=None):
+def arena(theme, ground="#", platforms=(), decor=(), pipes=(), hazard=None, enemies=()):
     g = blank(ARENA_W)
     fill(g, 0, ARENA_W - 1, 14, 16, ground)
     for x0, x1, row in platforms:
@@ -44,6 +44,8 @@ def arena(theme, ground="#", platforms=(), decor=(), pipes=(), hazard=None):
         fill(g, x, x, y0, y1, "|")
     for x, ch in decor:
         put(g, x, 13, ch)
+    for ch, x, y in enemies:
+        put(g, x, y, ch)
     put(g, 3, 13, "P")
     return g
 
@@ -92,22 +94,26 @@ def build():
 
     # II - The Sky Bleeds: open metal deck, three dodge ledges.
     maps[2] = arena(1, ground="M", platforms=((3, 7, 10), (13, 17, 10), (23, 27, 10)),
-                    decor=((5, "s"), (25, "b")))
+                    decor=((5, "s"), (25, "b")),
+                    enemies=(("G", 22, 13), ("G", 26, 13), ("T", 25, 9), ("D", 23, 7)))
 
     # III - The Foundry: low side catwalks and a hot centre line.
     maps[3] = arena(2, ground="#", platforms=((3, 7, 11), (13, 17, 10), (23, 27, 11)),
-                    decor=((6, "b"), (24, "s")), hazard=(13, 17))
+                    decor=((6, "b"), (24, "s")), hazard=(13, 17),
+                    enemies=(("G", 22, 13), ("G", 28, 13), ("T", 25, 10), ("D", 23, 7)))
 
     # IV - The Long March: stepped causeway ledges climbing over the gate.
     maps[4] = arena(3, ground="#",
                     platforms=((3, 7, 11), (11, 15, 10), (18, 22, 9), (24, 28, 10)),
-                    decor=((5, "s"), (27, "b")))
+                    decor=((5, "s"), (27, "b")),
+                    enemies=(("G", 21, 13), ("G", 23, 13), ("T", 26, 9), ("D", 23, 7)))
 
     # V - The Iron Mammoth: core fortress, pipe cover and a hazard seam.
     maps[5] = arena(4, ground="M",
                     platforms=((3, 7, 10), (12, 18, 9), (23, 27, 10)),
                     decor=((6, "b"), (24, "s")), pipes=((2, 10, 13), (27, 10, 13)),
-                    hazard=(13, 17))
+                    hazard=(13, 17),
+                    enemies=(("G", 21, 13), ("G", 26, 13), ("T", 25, 9), ("D", 23, 7)))
     return maps
 
 
