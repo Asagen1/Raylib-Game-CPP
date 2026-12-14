@@ -69,6 +69,13 @@ bool Art::Load()
     hudAmmo = LoadOne("hud_ammo", ok);
     cursor = LoadOne("cursor", ok);
     logo = LoadOne("logo", ok);
+
+    static const char* portraitNames[8] = {
+        "portrait_rook", "portrait_vale", "portrait_mara", "portrait_dax",
+        "portrait_ilya", "portrait_kessler", "portrait_warden", "portrait_core"
+    };
+    for (int i = 0; i < 8; i++) portrait[i] = LoadOne(portraitNames[i], ok);
+
     font = LoadOne("font", ok);
     return ok;
 }
@@ -115,5 +122,6 @@ void Art::Unload()
     UnloadTexture(hudAmmo);
     UnloadTexture(cursor);
     UnloadTexture(logo);
+    for (auto& t : portrait) UnloadTexture(t);
     UnloadTexture(font);
 }

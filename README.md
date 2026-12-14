@@ -8,8 +8,8 @@ from the deep.
 
 Every act has its own map. Act I is the shore run; Acts II-V are separate boss
 arenas with their own tile theme, platform layout, and sky. Story beats play in
-a dialogue box that shows only the speaker and their line, with a short
-procedural voice blip for each character.
+a dialogue box with a 96x103 portrait card, the speaker's name, and their line,
+with a short procedural voice blip for each character.
 
 | Menu | Play |
 | --- | --- |
@@ -18,6 +18,13 @@ procedural voice blip for each character.
 | Dialogue | Act card |
 | --- | --- |
 | ![Dialogue](docs/talk.png) | ![Act card](docs/act.png) |
+
+### Dialogue portraits
+
+Eight 96x103 portrait cards, one for each speaker. Each card overlaps the left
+edge of the dialogue box.
+
+![Portrait cards](docs/portraits.png)
 
 | Controls | Gunship |
 | --- | --- |
@@ -79,6 +86,10 @@ the pause menu. The panel closes only on Back.
 - **Act flow:** act card, intro dialogue, play, boss intro dialogue for Acts
   II-V, boss fight, outro dialogue, next act. Dialogue pauses the action and
   advances on Enter, Space, J, X, K, or the gamepad face buttons.
+- **Dialogue portraits:** every speaker has a portrait card that overlaps the
+  left edge of the dialogue box. Cards exist for Rook, Vale, Mara, Dax, Ilya,
+  Kessler, the Warden, and the Core. The speaker name and line shift right to
+  clear the card.
 - **Three tries per act**, shown as three pips under the HP bar. Losing all six
   HP consumes a try, fades the screen, and restarts the current act at its last
   checkpoint. Losing the third try stops the BGM and shows a defeat screen.
@@ -210,4 +221,6 @@ separate level select, progression saves, multiplayer.
 - Loss jingle: "Lose Game Short Music Clip" by Robin Lamb, CC0, via
   [OpenGameArt](https://opengameart.org/content/lose-game-short-music-clip).
 - All sprites, tiles, backgrounds, font, logo, bosses, effects, level maps, and
-  dialogue voice blips were generated for this project.
+  dialogue voice blips were generated for this project. The eight dialogue
+  portrait cards are adapted from the project's reference portrait sheet and
+  resized to 96x103 with Python.

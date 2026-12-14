@@ -167,7 +167,7 @@ void Game::PrepareDialogueLine()
     dialogueWrapped.clear();
     dialogueLength = 0;
     if (dialogueIndex < 0 || dialogueIndex >= (int)dialogueLines.size()) return;
-    dialogueWrapped = WrapText(dialogueLines[dialogueIndex].text, 62);
+    dialogueWrapped = WrapText(dialogueLines[dialogueIndex].text, 53);
     for (const std::string& line : dialogueWrapped) dialogueLength += (int)line.size();
     dialogueChars = 0;
     dialogueVoiced = 0;
@@ -278,12 +278,18 @@ void Game::DrawDialogue()
 
     const float bx = 18, by = 166, bw = 444, bh = 92;
     Panel(bx, by, bw, bh);
+    DrawRectangle((int)bx + 1, (int)by + 1, (int)bw - 2, (int)bh - 2, {12, 12, 22, 255});
+    DrawRectangle((int)bx + 1, (int)by + 1, (int)bw - 2, 1, {70, 62, 92, 255});
 
     if (dialogueIndex < 0 || dialogueIndex >= (int)dialogueLines.size()) return;
     const DialogueLine& line = dialogueLines[dialogueIndex];
+
+    Texture2D portrait = art.portrait[(int)line.voice];
+    if (portrait.id != 0) DrawTexture(portrait, 16, 118, WHITE);
+
     Color accent = SpeakerColor(line.voice);
-    Text(art, line.speaker, bx + 14, by + 10, 1, accent);
-    DrawRectangle((int)bx + 14, (int)by + 24, (int)bw - 28, 1, {90, 78, 110, 255});
+    Text(art, line.speaker, bx + 106, by + 10, 1, accent);
+    DrawRectangle((int)bx + 106, (int)by + 24, (int)bw - 120, 1, {90, 78, 110, 255});
 
     int shown = (int)dialogueChars;
     float ty = by + 32;
@@ -291,7 +297,7 @@ void Game::DrawDialogue()
         int n = std::clamp(shown, 0, (int)wrapped.size());
         if (n > 0) {
             std::string part = wrapped.substr(0, n);
-            Text(art, part.c_str(), bx + 14, ty, 1, {236, 232, 244, 255});
+            Text(art, part.c_str(), bx + 106, ty, 1, {236, 232, 244, 255});
         }
         shown -= (int)wrapped.size();
         ty += 13;
