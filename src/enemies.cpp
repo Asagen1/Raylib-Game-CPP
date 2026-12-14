@@ -84,7 +84,7 @@ void Enemy::Update(float dt, Game& g)
 void Enemy::Draw(const Art& a, int act) const
 {
     if (!alive || !active) return;
-    int skin = std::clamp(act, 1, 5) - 1;
+    int skin = std::clamp(act, 1, ACT_COUNT) - 1;
     Color tint = flash > 0 ? Color{255, 140, 140, 255} : WHITE;
     if (type == EnemyType::Grunt) {
         int frame = (timer < 0.3f) ? 2 : ((int)(anim * 6) % 2);

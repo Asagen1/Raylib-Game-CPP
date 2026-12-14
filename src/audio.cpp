@@ -34,6 +34,8 @@ static const char* BGM_FILES[BgmCount] = {
     "audio/bgm_act3.ogg",
     "audio/bgm_act4.ogg",
     "audio/bgm_act5.ogg",
+    "audio/bgm_act6.ogg",
+    "audio/bgm_act7.ogg",
 };
 
 // Short procedural blips, one timbre per speaking character. Rook sits low and

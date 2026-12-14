@@ -13,12 +13,13 @@ static const Color ACCENT = {242, 193, 78, 255};
 
 static const char* ACT_NUMBERS[8] = {"", "I", "II", "III", "IV", "V", "VI", "VII"};
 static const char* ACT_TITLES[8] = {"", "SHOREFALL", "THE SKY BLEEDS", "THE FOUNDRY",
-                                    "THE LONG MARCH", "THE IRON MAMMOTH",
-                                    "THE TIDE RECEDES", "WHAT RISES NEXT"};
-static const char* ACT_LEVELS[6] = {"", "levels/act1.txt", "levels/act2.txt",
+                                    "THE LONG MARCH", "THE CHOIR OF RUST",
+                                    "THE IRON MAMMOTH", "WHAT RISES NEXT"};
+static const char* ACT_LEVELS[8] = {"", "levels/act1.txt", "levels/act2.txt",
                                     "levels/act3.txt", "levels/act4.txt",
-                                    "levels/act5.txt"};
-static const int ACT_THEMES[6] = {0, 0, 1, 2, 3, 4};
+                                    "levels/act5.txt", "levels/act6.txt",
+                                    "levels/act7.txt"};
+static const int ACT_THEMES[8] = {0, 0, 1, 2, 3, 4, 5, 6};
 
 static float Clampf(float v, float lo, float hi)
 {
@@ -46,10 +47,13 @@ bool Game::Init()
     checkpoint = level.spawn;
     enemyDead.assign(EnemyTotal(level), 0);
     enemyDeadCommitted.assign(EnemyTotal(level), 0);
-    bossDefeated = 0;
+    bossesBeaten = 0;
+    bossesBeatenCommitted = 0;
     arenaStart = 0;
     tries = maxTries;
     victory = false;
+    hazards.clear();
+    shotHistory.clear();
     player.Reset(level.spawn);
     BuildEnemies();
     ResetBoss();
@@ -118,27 +122,28 @@ void Game::ApplyDisplay()
 void Game::StartGame()
 {
     victory = false;
-    bossDefeated = 0;
     tries = maxTries;
+    hazards.clear();
+    shotHistory.clear();
     BeginAct(1);
 }
 
 void Game::BeginAct(int act)
 {
-    act = std::clamp(act, 1, 5);
+    act = std::clamp(act, 1, ACT_COUNT);
     actIndex = act;
     tries = maxTries;
-    bossDefeated = act - 1;
     victory = false;
     bossFight = false;
     arenaStart = 0;
-    exitTriggered = false;
     checkpointTalkPlayed = false;
-    startBossAfterDialogue = false;
+    pendingBossIndex = -1;
     pendingAct = 0;
     bullets.clear();
     particles.clear();
     booms.clear();
+    hazards.clear();
+    shotHistory.clear();
     dialogueLines.clear();
     dialogueWrapped.clear();
     dialogueIndex = 0;
@@ -156,6 +161,8 @@ void Game::BeginAct(int act)
     nextCheckpoint = 0;
     enemyDead.assign(EnemyTotal(level), 0);
     enemyDeadCommitted.assign(EnemyTotal(level), 0);
+    bossesBeaten = 0;
+    bossesBeatenCommitted = 0;
     player.Reset(level.spawn);
     player.invuln = 1.0f;
     BuildEnemies();
@@ -164,32 +171,33 @@ void Game::BeginAct(int act)
     shake = 0;
     fade = 1;
     clearTimer = 0;
-    audio.StartMusic(act);
+    audio.StartMusic(BgmTrack(act));
 
-    bool hasBoss = act >= 2 && act <= 5;
     if (skipStory) {
         scene = Scene::Play;
-        if (hasBoss) StartBossFight();
         return;
     }
 
     StartDialogue(ActIntroLines(act), Scene::Play);
-    startBossAfterDialogue = hasBoss;
     ShowActCard(act, Scene::Dialogue);
 }
 
-void Game::StartBossFight()
+void Game::StartBossFight(int bossIndex)
 {
-    if (actIndex < 2 || actIndex > 5) return;
-    arenaStart = 0;
+    if (bossIndex < 0 || bossIndex >= BOSS_COUNT) return;
+    int act = bossIndex / BOSSES_PER_ACT + 1;
+    int slot = bossIndex % BOSSES_PER_ACT;
+    if (act != actIndex || slot != bossesBeaten) return;
+    if (slot >= (int)level.bossTriggers.size()) return;
+    arenaStart = std::max(0.0f, level.bossTriggers[slot].x - 8.0f);
+    boss.Reset((BossId)bossIndex, arenaStart);
     bossFight = true;
-    BossType type = (BossType)(actIndex - 2);
-    Vector2 bp = {arenaStart + 17 * TILE, type == BossType::Gunship ? 150.0f : 224.0f};
-    boss.Reset(type, bp, arenaStart);
-    bossDefeated = actIndex - 1;
+    pendingBossIndex = -1;
+    hazards.clear();
+    shotHistory.clear();
     shake = 6;
     audio.Play(audio.stomp, 0.7f, 0.6f);
-    SpawnBurst({bp.x, bp.y - 70}, {200, 190, 170, 255}, 22, 180, 220);
+    SpawnBurst({boss.pos.x, boss.pos.y - 60}, {200, 190, 170, 255}, 22, 180, 220);
     bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
                                  [](const Bullet& b) { return !b.fromPlayer; }),
                   bullets.end());
@@ -226,19 +234,10 @@ void Game::BuildEnemies()
 
 void Game::ResetBoss()
 {
-    boss.type = BossType::Mammoth;
-    boss.arenaStart = 0;
-    boss.pos = {0, 0};
+    boss = Boss{};
     boss.active = false;
     boss.dying = false;
     boss.dead = false;
-    boss.hp = boss.maxHp;
-    boss.phase = 1;
-    boss.state = BossState::Idle;
-    boss.timer = 1.0f;
-    boss.flash = 0;
-    boss.deathT = 0;
-    boss.shots = boss.fired = boss.cycle = 0;
 }
 
 void Game::Respawn()
@@ -246,18 +245,20 @@ void Game::Respawn()
     bullets.clear();
     particles.clear();
     booms.clear();
+    hazards.clear();
+    shotHistory.clear();
     enemyDead = enemyDeadCommitted;
     BuildEnemies();
     ResetBoss();
     bossFight = false;
     arenaStart = 0;
+    bossesBeaten = bossesBeatenCommitted;
     player.Reset(checkpoint);
     player.invuln = 2.0f;
     camX = Clampf(checkpoint.x - VW * 0.4f, 0, std::max(0.0f, level.w * TILE - VW));
     scene = Scene::Play;
     fade = 1;
-    audio.StartMusic(actIndex);
-    if (actIndex >= 2 && actIndex <= 5) StartBossFight();
+    audio.StartMusic(BgmTrack(actIndex));
 }
 
 void Game::Update(float dt, Input in)
@@ -437,6 +438,14 @@ void Game::SpawnBullet(Vector2 pos, Vector2 vel, int damage, BulletKind kind, bo
     b.gravity = gravity;
     b.life = kind == BulletKind::Shockwave ? 2.4f : 3.0f;
     bullets.push_back(b);
+    if (fromPlayer && boss.active && !boss.dying) {
+        ShotRecord r;
+        r.pos = pos;
+        r.vel = vel;
+        r.age = 0;
+        shotHistory.push_back(r);
+        if (shotHistory.size() > 48) shotHistory.erase(shotHistory.begin());
+    }
 }
 
 void Game::SpawnBoom(Vector2 pos, float scale, bool flash)
@@ -491,6 +500,90 @@ void Game::KillPlayer()
     if (tries == 0) audio.StopMusic();
 }
 
+void Game::AddSlab(float x, float w, float delay)
+{
+    Hazard h;
+    h.kind = HazardKind::Slab;
+    h.x = x;
+    h.w = w;
+    h.delay = delay;
+    h.color = {178, 168, 150, 255};
+    hazards.push_back(h);
+}
+
+void Game::AddFoam(float x, float w, float life)
+{
+    Hazard h;
+    h.kind = HazardKind::Foam;
+    h.x = x;
+    h.w = w;
+    h.life = life;
+    h.total = life;
+    hazards.push_back(h);
+}
+
+void Game::AddFire(float x, float w, float life)
+{
+    Hazard h;
+    h.kind = HazardKind::Fire;
+    h.x = x;
+    h.w = w;
+    h.life = life;
+    h.total = life;
+    hazards.push_back(h);
+}
+
+void Game::UpdateHazards(float dt)
+{
+    for (size_t i = 0; i < hazards.size();) {
+        Hazard& h = hazards[i];
+        if (h.kind == HazardKind::Slab) {
+            if (!h.active) {
+                h.delay -= dt;
+                if (h.delay <= 0) {
+                    h.active = true;
+                    h.life = 0.55f;
+                    h.total = 0.55f;
+                    if (!player.dead && player.invuln <= 0 &&
+                        player.pos.x >= h.x - h.w * 0.5f && player.pos.x <= h.x + h.w * 0.5f &&
+                        player.pos.y > 180.0f) {
+                        DamagePlayer(1);
+                    }
+                    SpawnBoom({h.x, 218}, 0.8f);
+                    SpawnBurst({h.x, 220}, h.color, 12, 150, 260);
+                    shake = std::fmax(shake, 5.0f);
+                    audio.Play(audio.stomp, 0.9f, 0.55f);
+                }
+            } else {
+                h.life -= dt;
+                if (h.life <= 0) {
+                    hazards.erase(hazards.begin() + i);
+                    continue;
+                }
+            }
+            i++;
+        } else {
+            h.life -= dt;
+            if (h.life <= 0) {
+                hazards.erase(hazards.begin() + i);
+                continue;
+            }
+            if (h.kind == HazardKind::Foam) {
+                if (!player.dead && player.onGround &&
+                    fabsf(player.pos.x - h.x) < h.w * 0.5f && player.pos.y >= 214.0f) {
+                    player.slow = 0.15f;
+                }
+            } else if (h.kind == HazardKind::Fire) {
+                if (!player.dead && player.invuln <= 0 &&
+                    fabsf(player.pos.x - h.x) < h.w * 0.5f && player.pos.y >= 208.0f) {
+                    DamagePlayer(1);
+                }
+            }
+            i++;
+        }
+    }
+}
+
 void Game::UpdatePlay(float dt, Input& in)
 {
     if (in.pausePressed) {
@@ -500,31 +593,45 @@ void Game::UpdatePlay(float dt, Input& in)
         return;
     }
 
+    for (auto& s : shotHistory) s.age += dt;
+    while (!shotHistory.empty() && shotHistory.front().age > 10.0f)
+        shotHistory.erase(shotHistory.begin());
+    if (shotHistory.size() > 48)
+        shotHistory.erase(shotHistory.begin(), shotHistory.begin() + (shotHistory.size() - 48));
+
     player.Update(dt, *this);
+    if (scene != Scene::Play) return;
 
     while (nextCheckpoint < level.checkpoints.size() &&
            player.pos.x >= level.checkpoints[nextCheckpoint].x - 4) {
         checkpoint = level.checkpoints[nextCheckpoint];
+        size_t cpIndex = nextCheckpoint;
         nextCheckpoint++;
         enemyDeadCommitted = enemyDead;
+        bossesBeatenCommitted = bossesBeaten;
         audio.Play(audio.checkpoint, 1.1f, 0.6f);
         SpawnBurst({checkpoint.x, checkpoint.y - 24}, {242, 193, 78, 255}, 14, 130, 220);
-        if (!checkpointTalkPlayed) {
-            std::vector<DialogueLine> lines = CheckpointLines(actIndex);
-            if (!lines.empty()) {
-                checkpointTalkPlayed = true;
-                StartDialogue(lines, Scene::Play);
-                return;
-            }
+        std::vector<DialogueLine> lines = CheckpointLines(actIndex, (int)cpIndex);
+        if (!lines.empty()) {
+            StartDialogue(lines, Scene::Play);
+            return;
         }
     }
 
-    if (actIndex == 1 && level.hasExit && !exitTriggered &&
-        player.pos.x >= level.exitPos.x - 12.0f) {
-        exitTriggered = true;
-        pendingAct = 2;
-        StartDialogue(ActOutroLines(1), Scene::ActCard);
-        return;
+    if (!bossFight && !boss.active && !boss.dying && bossesBeaten < BOSSES_PER_ACT &&
+        bossesBeaten < (int)level.bossTriggers.size()) {
+        Vector2 trig = level.bossTriggers[bossesBeaten];
+        if (player.pos.x >= trig.x - 4.0f) {
+            int idx = (actIndex - 1) * BOSSES_PER_ACT + bossesBeaten;
+            std::vector<DialogueLine> lines = BossIntroLines(actIndex, bossesBeaten);
+            if (!lines.empty()) {
+                pendingBossIndex = idx;
+                StartDialogue(lines, Scene::Play);
+                if (scene == Scene::Dialogue) return;
+            } else {
+                StartBossFight(idx);
+            }
+        }
     }
 
     for (auto& e : enemies) {
@@ -535,7 +642,15 @@ void Game::UpdatePlay(float dt, Input& in)
         }
     }
     for (auto& e : enemies) e.Update(dt, *this);
-    if (boss.active) boss.Update(dt, *this);
+
+    int actBefore = actIndex;
+    if (boss.active) {
+        boss.Update(dt, *this);
+        if (scene != Scene::Play || actIndex != actBefore) return;
+    }
+
+    UpdateHazards(dt);
+    if (scene != Scene::Play) return;
 
     if (boss.active && !boss.dying) {
         Rectangle bb = boss.Hitbox();
@@ -603,6 +718,13 @@ void Game::UpdatePlay(float dt, Input& in)
             if (!dead && boss.active && !boss.dying && CheckCollisionRecs(br, boss.Hitbox())) {
                 int dmg = b.damage;
                 if (CheckCollisionRecs(br, boss.Core())) dmg = (int)(dmg * 1.6f);
+                if (boss.shieldT > 0) dmg = std::max(1, (int)(dmg * 0.4f));
+                if (boss.id == BossId::EchoHound) {
+                    if (boss.recorded.size() < 16) {
+                        if (boss.recorded.empty()) boss.replayTimer = 1.0f;
+                        boss.recorded.push_back(b.vel);
+                    }
+                }
                 boss.hp -= dmg;
                 boss.flash = 0.09f;
                 dead = true;
@@ -613,6 +735,7 @@ void Game::UpdatePlay(float dt, Input& in)
                     boss.dying = true;
                     boss.state = BossState::Dying;
                     boss.deathT = 3.2f;
+                    if (boss.id == BossId::RoughDraft) boss.Say("SORRY.", 3.0f);
                     audio.Play(audio.explosionBig, 0.8f, 1.0f);
                     shake = 10;
                 }
@@ -657,24 +780,48 @@ void Game::UpdatePlay(float dt, Input& in)
 
 void Game::OnBossDefeated()
 {
+    int slot = bossesBeaten;
     boss.active = false;
+    boss.dying = false;
+    boss.dead = true;
+    boss.state = BossState::Idle;
+    boss.callout.clear();
+    boss.calloutT = 0;
     bossFight = false;
-    boss.dying = true;
-    boss.dead = false;
-    boss.state = BossState::Dying;
-    bossDefeated = std::max(bossDefeated, actIndex - 1);
+    hazards.clear();
+    shotHistory.clear();
+    bullets.clear();
+    bossesBeaten = std::min(BOSSES_PER_ACT, bossesBeaten + 1);
+    bossesBeatenCommitted = bossesBeaten;
+    if (slot >= 0 && slot < (int)level.bossTriggers.size()) {
+        checkpoint = {level.bossTriggers[slot].x - 8.0f + VW - 24.0f, level.bossTriggers[slot].y};
+        checkpoint.x = std::min(checkpoint.x, level.w * TILE - 16.0f);
+    }
     player.hp = std::min(player.maxHp, player.hp + 2);
     audio.Play(audio.clearSfx, 1.0f, 0.6f);
     SpawnBurst({player.pos.x, player.pos.y - 20}, {242, 193, 78, 255}, 24, 150, 120);
     shake = 6;
 
-    if (actIndex >= 5) {
-        victory = true;
-        StartDialogue(VictoryLines(), Scene::Clear);
+    if (slot >= BOSSES_PER_ACT - 1) {
+        if (actIndex >= ACT_COUNT) {
+            victory = true;
+            StartDialogue(VictoryLines(), Scene::Clear);
+        } else {
+            pendingAct = actIndex + 1;
+            StartDialogue(ActOutroLines(actIndex), Scene::ActCard);
+        }
     } else {
-        pendingAct = actIndex + 1;
-        StartDialogue(ActOutroLines(actIndex), Scene::ActCard);
+        std::vector<DialogueLine> lines = BossOutroLines(actIndex, slot);
+        if (!lines.empty()) StartDialogue(lines, Scene::Play);
     }
+}
+
+bool Game::OnBossPhase(int phase)
+{
+    std::vector<DialogueLine> lines = BossPhaseLines(actIndex, bossesBeaten, phase);
+    if (lines.empty()) return false;
+    StartDialogue(lines, Scene::Play);
+    return scene == Scene::Dialogue;
 }
 
 void Game::LoseGame()
@@ -739,11 +886,13 @@ void Game::UpdateClear(float dt)
     booms.clear();
     if (victory) {
         if (skipStory) {
-            ShowActCard(7, Scene::Menu);
+            scene = Scene::Menu;
+            menuIndex = 0;
+            timer = 0;
+            audio.StartMusic(BgmMenu);
         } else {
-            audio.StartMusic(BgmAct1);
+            audio.StartMusic(BgmAct7);
             StartDialogue(EpilogueLines(), Scene::Menu);
-            ShowActCard(7, Scene::Dialogue);
         }
     } else {
         scene = Scene::Menu;
@@ -866,6 +1015,39 @@ void Game::DrawActCard()
     TextShadow(art, title, (VW - TextW(title, 4)) / 2, 146, 4, {236, 232, 244, 255});
 }
 
+void Game::DrawHazards()
+{
+    for (const Hazard& h : hazards) {
+        if (h.kind == HazardKind::Foam) {
+            float f = std::clamp(h.life / std::max(0.01f, h.total), 0.0f, 1.0f);
+            unsigned char a = (unsigned char)(120 * f + 30);
+            DrawEllipse((int)h.x, 222, h.w * 0.5f, 6, {150, 215, 235, a});
+            DrawEllipse((int)h.x, 221, h.w * 0.36f, 4, {225, 248, 255, (unsigned char)(a + 30)});
+            DrawRectangle((int)(h.x - h.w * 0.42f), 224, (int)(h.w * 0.84f), 2, {210, 240, 250, (unsigned char)(a + 20)});
+        } else if (h.kind == HazardKind::Fire) {
+            float f = std::clamp(h.life / std::max(0.01f, h.total), 0.0f, 1.0f);
+            unsigned char a = (unsigned char)(160 * f + 40);
+            DrawRectangle((int)(h.x - h.w * 0.5f), 208, (int)h.w, 16, {210, 54, 36, a});
+            DrawRectangle((int)(h.x - h.w * 0.38f), 204, (int)(h.w * 0.76f), 12, {255, 130, 48, a});
+            DrawRectangle((int)(h.x - h.w * 0.22f), 210, (int)(h.w * 0.44f), 8, {255, 220, 130, a});
+            DrawRectangle((int)(h.x - h.w * 0.5f), 222, (int)h.w, 2, {255, 92, 42, (unsigned char)(a + 20)});
+        } else if (h.kind == HazardKind::Slab) {
+            if (!h.active) {
+                int alpha = 90 + (int)(sinf(timer * 30.0f) * 60);
+                DrawRectangle((int)h.x - 1, 34, 2, 190, {255, 88, 72, (unsigned char)std::clamp(alpha, 50, 210)});
+                DrawRectangle((int)(h.x - h.w * 0.5f), 218, (int)h.w, 4, {255, 96, 72, 190});
+                DrawTriangle({h.x, 28}, {h.x - 5, 36}, {h.x + 5, 36}, {255, 110, 80, 230});
+            } else {
+                float f = std::clamp(h.life / std::max(0.01f, h.total), 0.0f, 1.0f);
+                unsigned char a = (unsigned char)(230 * f + 25);
+                DrawRectangle((int)(h.x - h.w * 0.5f), 184, (int)h.w, 40, {h.color.r, h.color.g, h.color.b, a});
+                DrawRectangle((int)(h.x - h.w * 0.5f), 184, (int)h.w, 4, {235, 225, 205, a});
+                DrawRectangle((int)(h.x - h.w * 0.5f), 220, (int)h.w, 4, {80, 72, 66, a});
+            }
+        }
+    }
+}
+
 void Game::DrawWorld()
 {
     level.DrawBackground(art, camX);
@@ -882,6 +1064,13 @@ void Game::DrawWorld()
     level.DrawTiles(art, camX);
     level.DrawDecor(art, camX);
 
+    if (bossFight) {
+        int pulse = 90 + (int)(sinf(timer * 8.0f) * 50);
+        Color gate = {242, 193, 78, (unsigned char)std::clamp(pulse, 50, 180)};
+        DrawRectangle((int)arenaStart, 0, 2, (int)VH, gate);
+        DrawRectangle((int)(arenaStart + VW) - 2, 0, 2, (int)VH, gate);
+    }
+
     for (auto& cp : level.checkpoints) {
         Color tint = cp.x <= checkpoint.x ? Color{255, 250, 190, 255} : WHITE;
         DrawTexture(art.flag, (int)(cp.x - 8), (int)(cp.y - 34), tint);
@@ -897,8 +1086,9 @@ void Game::DrawWorld()
     }
 
     for (auto& e : enemies) e.Draw(art, actIndex);
-    if (boss.active || boss.dying) boss.Draw(art, actIndex);
+    if (boss.active || boss.dying) boss.Draw(art);
     player.Draw(art);
+    DrawHazards();
 
     for (auto& b : bullets) {
         if (b.kind == BulletKind::Player) {
@@ -1008,12 +1198,18 @@ void Game::DrawHud()
         DrawTexture(art.hudTry, 10 + i * 13, 24, c);
     }
 
+    if (boss.active && !boss.dead && boss.calloutT > 0 && !boss.callout.empty()) {
+        int cw = TextW(boss.callout.c_str(), 1);
+        int cx = ((int)VW - cw) / 2;
+        DrawRectangle(cx - 6, 8, cw + 12, 14, {8, 8, 12, 205});
+        DrawRectangleLinesEx({(float)cx - 6, 8, (float)cw + 12, 14}, 1, {242, 193, 78, 160});
+        Text(art, boss.callout.c_str(), (float)cx, 12, 1, {248, 236, 200, 255});
+    }
+
     if (bossFight && boss.active && !boss.dead && !boss.dying) {
         float ratio = std::clamp(boss.hp / boss.maxHp, 0.0f, 1.0f);
         int x = 120, y = 250, w = 240, h = 9;
-        const char* bossName = boss.type == BossType::Gunship ? "SKUA"
-                             : boss.type == BossType::Tank ? "BULWARK"
-                             : boss.type == BossType::Walker ? "LANCER" : "IRON MAMMOTH";
+        const char* bossName = GetBossDef(boss.id).name;
         int nameW = TextW(bossName, 1);
         int nameX = x + (w - nameW) / 2;
         DrawRectangle(nameX - 4, y - 14, nameW + 8, 11, {8, 8, 12, 210});

@@ -18,6 +18,7 @@ void Player::Reset(Vector2 p)
     coyote = jumpBuf = shootCd = anim = 0;
     invuln = 1.2f;
     deathT = 0;
+    slow = 0;
     hp = maxHp;
     facingRight = true;
 }
@@ -37,19 +38,21 @@ void Player::Update(float dt, Game& g)
     bool wasGround = onGround;
     if (invuln > 0) invuln -= dt;
     if (shootCd > 0) shootCd -= dt;
+    if (slow > 0) slow -= dt;
     anim += dt;
 
+    float spd = slow > 0 ? 0.55f : 1.0f;
     float dir = (g.input.right ? 1.0f : 0.0f) - (g.input.left ? 1.0f : 0.0f);
     if (dir != 0) {
         facingRight = dir > 0;
-        vel.x += dir * 900.0f * dt;
+        vel.x += dir * 900.0f * spd * dt;
     } else {
         float f = 1300.0f * dt;
         if (vel.x > f) vel.x -= f;
         else if (vel.x < -f) vel.x += f;
         else vel.x = 0;
     }
-    vel.x = std::clamp(vel.x, -150.0f, 150.0f);
+    vel.x = std::clamp(vel.x, -150.0f * spd, 150.0f * spd);
     aimingUp = g.input.up;
 
     if (g.input.jumpPressed) jumpBuf = 0.12f;

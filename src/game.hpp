@@ -64,6 +64,11 @@ struct Boom {
     bool flash = false;
 };
 
+struct ShotRecord {
+    Vector2 pos{}, vel{};
+    float age = 0;
+};
+
 struct Game {
     Art art;
     Audio audio;
@@ -79,10 +84,12 @@ struct Game {
     std::vector<Bullet> bullets;
     std::vector<Particle> particles;
     std::vector<Boom> booms;
+    std::vector<Hazard> hazards;
+    std::vector<ShotRecord> shotHistory;
 
     float camX = 0, shake = 0, timer = 0, fade = 0, clearTimer = 0;
     int menuIndex = 0, settingsIndex = 0;
-    int bossDefeated = 0;
+    int bossesBeaten = 0, bossesBeatenCommitted = 0;
     int tries = 3, maxTries = 3;
     float arenaStart = 0;
     bool bossFight = false, quit = false, displayDirty = false;
@@ -95,7 +102,6 @@ struct Game {
     size_t nextCheckpoint = 0;
     std::vector<char> enemyDead;
     std::vector<char> enemyDeadCommitted;
-    bool exitTriggered = false;
     bool checkpointTalkPlayed = false;
 
     std::vector<DialogueLine> dialogueLines;
@@ -103,14 +109,14 @@ struct Game {
     int dialogueIndex = 0, dialogueLength = 0, dialogueVoiced = 0;
     float dialogueChars = 0, dialogueDelay = 0;
     Scene dialogueNext = Scene::Play;
-    bool startBossAfterDialogue = false;
+    int pendingBossIndex = -1;
     int pendingAct = 0;
 
     bool Init();
     void Shutdown();
     void StartGame();
     void BeginAct(int act);
-    void StartBossFight();
+    void StartBossFight(int bossIndex);
     void BuildEnemies();
     void Respawn();
     void Update(float dt, Input in);
@@ -138,6 +144,12 @@ struct Game {
     void LoseGame();
     void KillPlayer();
     void OnBossDefeated();
+    bool OnBossPhase(int phase);
+    void UpdateHazards(float dt);
+    void DrawHazards();
+    void AddSlab(float x, float w, float delay);
+    void AddFoam(float x, float w, float life);
+    void AddFire(float x, float w, float life);
 
     void StartDialogue(const std::vector<DialogueLine>& lines, Scene next);
     void PrepareDialogueLine();
@@ -155,7 +167,10 @@ struct Game {
 };
 
 std::vector<DialogueLine> ActIntroLines(int act);
+std::vector<DialogueLine> BossIntroLines(int act, int slot);
+std::vector<DialogueLine> BossOutroLines(int act, int slot);
+std::vector<DialogueLine> BossPhaseLines(int act, int slot, int phase);
+std::vector<DialogueLine> CheckpointLines(int act, int index);
 std::vector<DialogueLine> ActOutroLines(int act);
-std::vector<DialogueLine> CheckpointLines(int act);
 std::vector<DialogueLine> VictoryLines();
 std::vector<DialogueLine> EpilogueLines();

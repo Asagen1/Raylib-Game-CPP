@@ -37,6 +37,8 @@ BGM = {
     "bgm_act3": "https://opengameart.org/sites/default/files/audio_preview/rhythm_factory.mp3.ogg",
     "bgm_act4": "https://opengameart.org/sites/default/files/audio_preview/horde_war_drums_by_william_hector.wav.ogg",
     "bgm_act5": "https://opengameart.org/sites/default/files/audio_preview/Eye%20of%20the%20Storm.mp3.ogg",
+    "bgm_act6": "https://opengameart.org/sites/default/files/dark_cavern_ambient_002.ogg",
+    "bgm_act7": "https://opengameart.org/sites/default/files/forest_2_0.ogg",
 }
 
 JINGLES = {

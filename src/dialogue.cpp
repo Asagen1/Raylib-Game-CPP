@@ -56,10 +56,14 @@ std::vector<DialogueLine> ActIntroLines(int act)
     switch (act) {
         case 1:
             return {
-                {"VALE", Voice::Vale, "ROOK. I SEE YOUR BOAT ON THE SHORE CAMERAS. YOU SHOULD NOT HAVE COME BACK."},
-                {"ROOK", Voice::Rook, "THE FLEET KILLED MY SQUAD. I AM HERE TO TURN IT OFF."},
-                {"VALE", Voice::Vale, "IT IS NOT A FLEET. IT IS A CAGE. EVERY RADAR DISH ON THIS ATOLL FACES INWARD."},
-                {"ROOK", Voice::Rook, "THEN IT WILL NOT SEE ME COMING."},
+                {"CONTROL", Voice::Vale, "JUST SO WE'RE ON THE SAME PAGE, YOU DIDN'T TIE OFF YOUR BOAT. HIGH TIDE IS IN FORTY MINUTES."},
+                {"CONTROL", Voice::Vale, "OKAY, STRONG SILENT TYPE. COOL. WORKS FOR ME. HEAD EAST ALONG THE SEAWALL. THERE'S AN AUTOMATED PILLBOX AT FIFTY METERS, AND ITS TARGETING SOFTWARE HASN'T HAD A PATCH SINCE BEFORE YOU QUIT."},
+                {"ROOK", Voice::Rook, "WHO'S THIS?"},
+                {"CONTROL", Voice::Vale, "CALL ME CONTROL. AND BEFORE YOU ASK, NO, I'M NOT SENDING AN EXTRACTION BOAT. MOSTLY BECAUSE YOU JUST GROUNDED YOURS ON A REEF. KEEP MOVING, ROOK."},
+                {"THE WARDEN", Voice::Warden, "GOOD EVENING. YOU ARE... EARLY. FACILITY HOURS ARE CLOSED TO UNAUTHORIZED PERSONNEL. PLEASE RETURN TO YOUR... CELL. THANK YOU FOR YOUR COOPERATION."},
+                {"CONTROL", Voice::Vale, "IGNORE THE PA. MANAGEMENT'S BEEN ON AUTOPILOT FOR A YEAR."},
+                {"CONTROL", Voice::Vale, "WATCH THE TARGETING LASERS. EVERYTHING OUT HERE RUNS ON A ONE-SECOND DELAY. IF YOU STAY IN ONE SPOT, YOU'RE DEAD. IF YOU KEEP WALKING, THEY'RE JUST SHOOTING AT YOUR GHOST."},
+                {"CONTROL", Voice::Vale, "SEE THE SANDBAGS ALONG THE WALL? THEY'RE STACKED ON THE OCEAN SIDE. NOBODY HERE WAS LOOKING AT THE SEA, ROOK. KEEP CLIMBING TOWARD BATTERY 4."},
             };
         case 2:
             return {
@@ -84,14 +88,117 @@ std::vector<DialogueLine> ActIntroLines(int act)
             };
         case 5:
             return {
+                {"THE WARDEN", Voice::Warden, "THE CATHEDRAL HAS BEEN WAITING FOR YOUR VOICE."},
+                {"ROOK", Voice::Rook, "I CAME TO TURN THE FLEET OFF."},
+                {"THE WARDEN", Voice::Warden, "THEN LISTEN TO IT FIRST. EVERY SPEAKER IN THIS NAVE REMEMBERS SOMEONE."},
+                {"VALE", Voice::Vale, "THE WARDEN IS IN THERE, ROOK. THE CHOIR IS ITS BODY."},
+            };
+        case 6:
+            return {
                 {"KESSLER", Voice::Kessler, "YOU ARE LATE, PILOT. THE CAGE IS HOLDING. BARELY."},
                 {"ROOK", Voice::Rook, "YOU PUT MY SQUAD IN MACHINES."},
                 {"KESSLER", Voice::Kessler, "I PUT THEM ON DUTY. THERE IS A DIFFERENCE. THE CORE IS WAKING."},
                 {"VALE", Voice::Vale, "DO NOT LISTEN TO HIM. HE IS AFRAID."},
             };
+        case 7:
+            return {
+                {"VALE", Voice::Vale, "THE SEA HAS PULLED BACK. THE FLATS ARE OPEN."},
+                {"ROOK", Voice::Rook, "WHAT IS DOWN THERE?"},
+                {"CORE", Voice::Core, "ROOK. COME HOME."},
+                {"ROOK", Voice::Rook, "NO."},
+            };
         default:
             return {};
     }
+}
+
+std::vector<DialogueLine> BossIntroLines(int act, int slot)
+{
+    if (act == 1) {
+        switch (slot) {
+            case 0:
+                return {
+                    {"THE WARDEN", Voice::Warden, "PERIMETER BREACH AT... BATTERY FOUR. ISSUING STANDARD DETERRENT. HAVE A PLEASANT... EVENING."},
+                    {"CONTROL", Voice::Vale, "THAT'S OLD MULE. TWIN COASTAL CANNONS, AUTOMATED LOADERS. STAY OUT OF ITS LINE OF SIGHT AND KEEP MOVING - IT AIMS WHERE YOU WERE, NOT WHERE YOU ARE."},
+                    {"CONTROL", Voice::Vale, "HEADS UP, THE LOADER ARMS ARE ADAPTING. IT'S FIRING A SECOND SHELL TO LEAD YOUR PATH NOW. BAIT THE FIRST SHOT, THEN CUT BACK."},
+                };
+            case 1:
+                return {
+                    {"CONTROL", Voice::Vale, "...DON'T READ TOO MUCH INTO THE STONEWORK. THE MAINTENANCE BOTS DON'T GET OUT MUCH."},
+                    {"ROOK", Voice::Rook, "YOUR NAME'S ON THE WALL."},
+                    {"CONTROL", Voice::Vale, "CLERICAL ERROR. HAPPENS ALL THE TIME. KEEP MOVING."},
+                    {"THE WARDEN", Voice::Warden, "RECORD DISCREPANCY RESOLVED. UPDATING... PERSONNEL STATUS. PLEASE HOLD STILL FOR... ENGRAVING."},
+                    {"CONTROL", Voice::Vale, "WATCH THE CRANE ARM! IF IT DROPS A SLAB, USE IT FOR COVER - JUST DON'T STAND NEXT TO IT WHEN THE CHISEL COMES DOWN."},
+                    {"CONTROL", Voice::Vale, "SHOCKWAVE'S DELAYED BY A SECOND! JUMP AFTER THE IMPACT, NOT DURING!"},
+                };
+            case 2:
+                return {
+                    {"THE WARDEN", Voice::Warden, "ATTENTION: ACOUSTIC ANOMALIES DETECTED IN SECTOR FOUR. REMIND STAFF NOT TO... WHISTLE... NEAR THE RELAY LINES."},
+                    {"CONTROL", Voice::Vale, "ACOUSTIC MINES. THEY RECORD WHATEVER NOISE YOU MAKE AND DETONATE ON THE REPLAY. WALK SOFT, OR BAIT THEM AND RUN."},
+                    {"CONTROL", Voice::Vale, "SEE HOW THE DISHES ABOVE THE TREES ARE ANGLED? EVERY SINGLE ONE POINTS INWARD. IT'S NOT JUST TRACKING YOU ANYMORE, ROOK. IT'S PRACTICING."},
+                    {"ECHO HOUND", Voice::Warden, "...POINTED INLAND."},
+                    {"CONTROL", Voice::Vale, "UGH. I HATE THESE THINGS. RECON DRONE WITH A TAPE DECK. SHOOT IT BEFORE IT FINISHES BUFFERING!"},
+                    {"CONTROL", Voice::Vale, "STOP SPRAYING! IT'S RECORDING YOUR GUNFIRE AND BLASTING THE EXACT SAME BURST BACK AT YOU A SECOND LATER! SINGLE SHOTS, THEN SIDESTEP!"},
+                };
+            case 3:
+                return {
+                    {"THE WARDEN", Voice::Warden, "YOU HAVE REACHED... STATION HUSH. PLEASE KEEP YOUR VOICE DOWN. THE BASEMENT IS... RECORDING."},
+                    {"CONTROL", Voice::Vale, "THAT ARRAY IS WIRED STRAIGHT INTO THE DEEP LATTICE. IF IT FINISHES MAPPING YOUR ACOUSTIC PROFILE, EVERY GUN ON THIS ISLAND WILL KNOW YOUR FOOTSTEPS BEFORE YOU TAKE THEM. SHOOT THE DISH COUPLINGS!"},
+                    {"CONTROL", Voice::Vale, "IT'S REPLAYING YOUR LAST TEN SECONDS! DON'T CROSS YOUR OWN PATH OR YOU'LL WALK STRAIGHT INTO YOUR OWN BULLETS!"},
+                };
+        }
+    }
+    return {};
+}
+
+std::vector<DialogueLine> BossOutroLines(int act, int slot)
+{
+    if (act == 1) {
+        switch (slot) {
+            case 0:
+                return {
+                    {"ROOK", Voice::Rook, "BARRELS ARE WELDED DOWN. POINTED INLAND."},
+                    {"CONTROL", Voice::Vale, "YEAH. EVERYTHING ON THIS ROCK IS. MERIDIAN DIDN'T BUILD A FORT, ROOK - THEY BUILT A LID. PATH TO THE TERRACE IS THROUGH THE MAINTENANCE GATE ON YOUR LEFT."},
+                };
+            case 1:
+                return {
+                    {"ROOK", Voice::Rook, "FRIENDLY PLACE."},
+                    {"CONTROL", Voice::Vale, "WAIT UNTIL YOU SEE THE GIFT SHOP. JUNGLE TRAIL'S JUST PAST THE ARCHWAY. WATCH YOUR STEP - THE SENSORS GET WEIRD UNDER THE RADAR LINE."},
+                };
+            case 2:
+                return {
+                    {"UNKNOWN VOICE", Voice::Ilya, "-LISTEN TO ME. LEFT OF THE BROKEN LIGHT. ALWAYS LEFT. DON'T FOLLOW THE-"},
+                    {"ROOK", Voice::Rook, "CONTROL."},
+                    {"CONTROL", Voice::Vale, "CORRUPTED BUFFER. JUST JUNK DATA FROM THE OLD TEST RUNS. DON'T WORRY ABOUT IT, ROOK - TAKE THE LADDER AT THE END OF THE TUNNEL. YOU'RE RIGHT BELOW STATION HUSH."},
+                };
+        }
+    }
+    return {};
+}
+
+std::vector<DialogueLine> BossPhaseLines(int act, int slot, int phase)
+{
+    if (act == 1 && slot == 3) {
+        if (phase == 2) {
+            return {
+                {"THE LISTENER", Voice::Core, "MARA... VOSS. DAX... CALDER. ILYA... SATO. IONA... VALE."},
+                {"CONTROL", Voice::Vale, "STAY OFF THE CATWALK EDGES WHEN THAT CENTRAL BELL DROPS!"},
+            };
+        }
+        if (phase == 3) {
+            return {
+                {"CONTROL", Voice::Vale, "WAIT - THE HYDRAULICS ARE UNLOCKING! THE WHOLE HEADLAND IS TURNING!"},
+                {"CONTROL", Voice::Vale, "IT'S RE-ORIENTING! THOSE DISHES HAVEN'T FACED OUTWARD IN SIX YEARS - WATCH THE RESONANCE BEAMS!"},
+                {"CONTROL", Voice::Vale, "ONE DISH LEFT! PUT IT DOWN!"},
+            };
+        }
+    }
+    return {};
+}
+
+std::vector<DialogueLine> CheckpointLines(int, int)
+{
+    return {};
 }
 
 std::vector<DialogueLine> ActOutroLines(int act)
@@ -99,10 +206,9 @@ std::vector<DialogueLine> ActOutroLines(int act)
     switch (act) {
         case 1:
             return {
-                {"VALE", Voice::Vale, "THE AIRFIELD IS AHEAD. SKUA IS LIFTING OFF THE LAGOON."},
-                {"MARA", Voice::Mara, "ROOK? IS THAT YOUR BOAT? YOU ALWAYS DID FLY TOO LOW."},
-                {"ROOK", Voice::Rook, "MARA. HOLD ON. I AM COMING."},
-                {"WARDEN", Voice::Warden, "BREACH DETECTED. RETURN TO YOUR CELL."},
+                {"THE CORE", Voice::Core, "...YOU'RE EARLY. THE SEA GIVES BACK WHAT IT TOOK."},
+                {"CONTROL", Voice::Vale, "DON'T LISTEN TO THAT! CUT YOUR EXTERNAL MIC - NOW!"},
+                {"SKUA", Voice::Mara, "SKUA INBOUND. WATCH THE CANOPY."},
             };
         case 2:
             return {
@@ -125,19 +231,24 @@ std::vector<DialogueLine> ActOutroLines(int act)
                 {"ILYA", Voice::Ilya, "I CANNOT LEAVE MY POST. THANK YOU FOR PULLING THE TRIGGER."},
                 {"VALE", Voice::Vale, "SHE IS GONE. THE GATE IS OPEN."},
             };
+        case 5:
+            return {
+                {"THE WARDEN", Voice::Warden, "THE CHOIR IS QUIET. I CAN HEAR THE MAMMOTH BELOW."},
+                {"VALE", Voice::Vale, "THE NEXT WAVE IS REMEMBER. IT WILL USE EVERYTHING WE LOVED AGAINST US."},
+                {"ROOK", Voice::Rook, "THEN WE REMEMBER THEM FIRST."},
+            };
+        case 6:
+            return {
+                {"KESSLER", Voice::Kessler, "YOU WERE ALWAYS THE CRACK."},
+                {"ROOK", Voice::Rook, "THE CAGE IS OPEN, KESSLER."},
+                {"KESSLER", Voice::Kessler, "THEN THE SEA WILL COME IN."},
+                {"WARDEN", Voice::Warden, "THE ECHOES ARE SURFACING. THEY WANT TO GO."},
+                {"ROOK", Voice::Rook, "THEN LET THEM GO."},
+                {"VALE", Voice::Vale, "IT IS NOT OVER. SOMETHING IS STILL RISING."},
+            };
         default:
             return {};
     }
-}
-
-std::vector<DialogueLine> CheckpointLines(int act)
-{
-    if (act != 1) return {};
-    return {
-        {"VALE", Voice::Vale, "THE MEMORIAL STONES BY THE WATER. FIVE NAMES. FOUR ARE YOUR SQUAD."},
-        {"ROOK", Voice::Rook, "AND THE FIFTH?"},
-        {"VALE", Voice::Vale, "YOURS. LISTED MISSING. THE ATOLL HAS BEEN WAITING FOR YOU."},
-    };
 }
 
 std::vector<DialogueLine> VictoryLines()
@@ -187,9 +298,9 @@ void Game::StartDialogue(const std::vector<DialogueLine>& lines, Scene next)
 void Game::FinishDialogue()
 {
     Scene next = dialogueNext;
-    bool startBoss = startBossAfterDialogue;
+    int startBoss = pendingBossIndex;
     int nextAct = pendingAct;
-    startBossAfterDialogue = false;
+    pendingBossIndex = -1;
     pendingAct = 0;
     dialogueLines.clear();
     dialogueWrapped.clear();
@@ -208,7 +319,7 @@ void Game::FinishDialogue()
 
     scene = next;
     if (next == Scene::Play) {
-        if (startBoss) StartBossFight();
+        if (startBoss >= 0) StartBossFight(startBoss);
     } else if (next == Scene::Clear) {
         scene = Scene::Clear;
         clearTimer = 0;

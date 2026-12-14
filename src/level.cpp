@@ -9,21 +9,27 @@ struct ThemeColors {
     Color sky, far, mid, tile, overlay;
 };
 
-static const ThemeColors THEMES[5] = {
-    // Shorefall - permanent sunset
+static const ThemeColors THEMES[ACT_COUNT] = {
+    // I - Shorefall: permanent sunset
     {WHITE, WHITE, WHITE, WHITE, {255, 130, 50, 12}},
-    // The Sky Bleeds - storm over the lagoon
+    // II - The Sky Bleeds: storm over the lagoon
     {{150, 170, 210, 255}, {160, 175, 205, 255}, {150, 165, 195, 255},
      {218, 228, 250, 255}, {20, 30, 60, 50}},
-    // The Foundry - firelight and rust
+    // III - The Foundry: firelight and rust
     {{255, 195, 160, 255}, {245, 185, 150, 255}, {230, 160, 130, 255},
      {255, 226, 205, 255}, {80, 30, 10, 35}},
-    // The Long March - drowned causeway at dusk
+    // IV - The Long March: drowned causeway at dusk
     {{175, 195, 205, 255}, {170, 185, 195, 255}, {155, 170, 185, 255},
      {220, 232, 238, 255}, {20, 50, 50, 30}},
-    // The Iron Mammoth - core fortress
-    {{205, 135, 135, 255}, {195, 125, 125, 255}, {175, 105, 115, 255},
-     {255, 210, 210, 255}, {60, 0, 20, 55}},
+    // V - The Choir of Rust: violet cathedral
+    {{196, 150, 220, 255}, {184, 132, 206, 255}, {156, 106, 174, 255},
+     {244, 216, 255, 255}, {42, 0, 56, 52}},
+    // VI - The Iron Mammoth: reliquary embers
+    {{204, 134, 132, 255}, {194, 122, 118, 255}, {176, 104, 108, 255},
+     {255, 212, 208, 255}, {64, 0, 18, 55}},
+    // VII - What Rises Next: black glass flats
+    {{110, 168, 194, 255}, {104, 152, 172, 255}, {86, 128, 150, 255},
+     {192, 236, 242, 255}, {0, 24, 46, 58}},
 };
 
 bool Level::Load(const char* path, int actTheme)
@@ -37,7 +43,7 @@ bool Level::Load(const char* path, int actTheme)
         rows.push_back(line);
     }
     if (rows.empty()) return false;
-    theme = std::clamp(actTheme, 0, 4);
+    theme = std::clamp(actTheme, 0, ACT_COUNT - 1);
     h = (int)rows.size();
     w = 0;
     for (auto& r : rows) w = std::max(w, (int)r.size());
@@ -57,6 +63,11 @@ bool Level::Load(const char* path, int actTheme)
         for (int x = 0; x < w; x++) {
             char c = rows[y][x];
             Vector2 feet = {x * TILE + TILE / 2, (y + 1) * TILE};
+            if (c >= '1' && c <= '4') {
+                bossTriggers.push_back(feet);
+                rows[y][x] = '.';
+                continue;
+            }
             switch (c) {
                 case 'P': spawn = feet; rows[y][x] = '.'; break;
                 case 'E': exitPos = feet; hasExit = true; rows[y][x] = '.'; break;
@@ -105,7 +116,7 @@ bool Level::RectSolid(Rectangle r) const
 
 void Level::DrawBackground(const Art& a, float camX) const
 {
-    const ThemeColors& t = THEMES[std::clamp(theme, 0, 4)];
+    const ThemeColors& t = THEMES[std::clamp(theme, 0, ACT_COUNT - 1)];
     DrawTexture(a.bgSky, 0, 0, t.sky);
     DrawTexture(a.bgFar, (int)-(camX * 0.15f), 0, t.far);
     DrawTexture(a.bgMid, (int)-(camX * 0.35f), 0, t.mid);
@@ -116,7 +127,7 @@ void Level::DrawTiles(const Art& a, float camX) const
 {
     int x0 = std::max(0, (int)(camX / TILE) - 1);
     int x1 = std::min(w - 1, (int)((camX + VW) / TILE) + 1);
-    Color tint = THEMES[std::clamp(theme, 0, 4)].tile;
+    Color tint = THEMES[std::clamp(theme, 0, ACT_COUNT - 1)].tile;
     for (int y = 0; y < h; y++) {
         for (int x = x0; x <= x1; x++) {
             char c = rows[y][x];
@@ -126,9 +137,10 @@ void Level::DrawTiles(const Art& a, float camX) const
                 if (theme == 0) tex = top ? &a.tileGrass : &a.tileDirt;
                 else if (theme == 2) tex = &a.tileConcrete;
                 else if (theme == 3) tex = top ? &a.tileConcrete : &a.tileDirt;
+                else if (theme == 6) tex = top ? &a.tileGlass : &a.tileMetal;
                 else tex = &a.tileMetal;
-            } else if (c == 'M') tex = &a.tileMetal;
-            else if (c == '=') tex = theme == 3 ? &a.tileConcrete : &a.tileMetal;
+            } else if (c == 'M') tex = theme == 6 ? &a.tileGlass : &a.tileMetal;
+            else if (c == '=') tex = theme == 3 ? &a.tileConcrete : (theme == 6 ? &a.tileGlass : &a.tileMetal);
             else if (c == 'C') tex = &a.tileCrate;
             else if (c == 'H') tex = &a.tileHazard;
             else if (c == '|') tex = &a.tilePipe;
@@ -140,7 +152,7 @@ void Level::DrawTiles(const Art& a, float camX) const
 
 void Level::DrawDecor(const Art& a, float camX) const
 {
-    Color tint = THEMES[std::clamp(theme, 0, 4)].tile;
+    Color tint = THEMES[std::clamp(theme, 0, ACT_COUNT - 1)].tile;
     for (const auto& d : decor) {
         float sx = d.first.x - camX;
         if (sx < -40 || sx > VW + 40) continue;

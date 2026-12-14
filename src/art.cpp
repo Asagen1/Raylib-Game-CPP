@@ -14,6 +14,14 @@ static Texture2D LoadOne(const char* name, bool& ok)
     return t;
 }
 
+static Texture2D LoadOptional(const char* name)
+{
+    std::string path = Asset(TextFormat("%s.png", name));
+    Texture2D t = LoadTexture(path.c_str());
+    if (t.id != 0) SetTextureFilter(t, TEXTURE_FILTER_POINT);
+    return t;
+}
+
 bool Art::Load()
 {
     bool ok = true;
@@ -26,17 +34,15 @@ bool Art::Load()
     playerShoot = LoadOne("player_shoot", ok);
     playerAimUp = LoadOne("player_aimup", ok);
 
-    for (int act = 0; act < 5; act++) {
+    for (int act = 0; act < ACT_COUNT; act++) {
         grunt[act][0] = LoadOne(TextFormat("grunt_a%d_walk0", act + 1), ok);
         grunt[act][1] = LoadOne(TextFormat("grunt_a%d_walk1", act + 1), ok);
         grunt[act][2] = LoadOne(TextFormat("grunt_a%d_shoot", act + 1), ok);
         turret[act] = LoadOne(TextFormat("turret_a%d", act + 1), ok);
         drone[act] = LoadOne(TextFormat("drone_a%d", act + 1), ok);
-        bossGunship[act] = LoadOne(TextFormat("boss_gunship_a%d", act + 1), ok);
-        bossTank[act] = LoadOne(TextFormat("boss_tank_a%d", act + 1), ok);
-        bossWalker[act] = LoadOne(TextFormat("boss_walker_a%d", act + 1), ok);
-        bossMammoth[act] = LoadOne(TextFormat("boss_mammoth_a%d", act + 1), ok);
     }
+    for (int i = 0; i < BOSS_COUNT; i++)
+        boss[i] = LoadOne(BossTextureFile((BossId)i), ok);
 
     tileGrass = LoadOne("tile_grass", ok);
     tileDirt = LoadOne("tile_dirt", ok);
@@ -45,6 +51,7 @@ bool Art::Load()
     tileConcrete = LoadOne("tile_concrete", ok);
     tileHazard = LoadOne("tile_hazard", ok);
     tilePipe = LoadOne("tile_pipe", ok);
+    tileGlass = LoadOne("tile_glass", ok);
 
     decoBarrel = LoadOne("deco_barrel", ok);
     decoSandbag = LoadOne("deco_sandbag", ok);
@@ -70,11 +77,13 @@ bool Art::Load()
     cursor = LoadOne("cursor", ok);
     logo = LoadOne("logo", ok);
 
+    // Portraits are optional. A missing portrait simply draws no card so the
+    // game still runs while replacement character art is being made.
     static const char* portraitNames[8] = {
         "portrait_rook", "portrait_vale", "portrait_mara", "portrait_dax",
         "portrait_ilya", "portrait_kessler", "portrait_warden", "portrait_core"
     };
-    for (int i = 0; i < 8; i++) portrait[i] = LoadOne(portraitNames[i], ok);
+    for (int i = 0; i < 8; i++) portrait[i] = LoadOptional(portraitNames[i]);
 
     font = LoadOne("font", ok);
     return ok;
@@ -91,10 +100,7 @@ void Art::Unload()
         for (auto& t : skin) UnloadTexture(t);
     for (auto& t : turret) UnloadTexture(t);
     for (auto& t : drone) UnloadTexture(t);
-    for (auto& t : bossGunship) UnloadTexture(t);
-    for (auto& t : bossTank) UnloadTexture(t);
-    for (auto& t : bossWalker) UnloadTexture(t);
-    for (auto& t : bossMammoth) UnloadTexture(t);
+    for (auto& t : boss) if (t.id != 0) UnloadTexture(t);
     UnloadTexture(tileGrass);
     UnloadTexture(tileDirt);
     UnloadTexture(tileMetal);
@@ -102,6 +108,7 @@ void Art::Unload()
     UnloadTexture(tileConcrete);
     UnloadTexture(tileHazard);
     UnloadTexture(tilePipe);
+    UnloadTexture(tileGlass);
     UnloadTexture(decoBarrel);
     UnloadTexture(decoSandbag);
     UnloadTexture(flag);
@@ -122,6 +129,6 @@ void Art::Unload()
     UnloadTexture(hudAmmo);
     UnloadTexture(cursor);
     UnloadTexture(logo);
-    for (auto& t : portrait) UnloadTexture(t);
+    for (auto& t : portrait) if (t.id != 0) UnloadTexture(t);
     UnloadTexture(font);
 }

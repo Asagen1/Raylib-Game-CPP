@@ -10,6 +10,8 @@ enum BgmTrack {
     BgmAct3,
     BgmAct4,
     BgmAct5,
+    BgmAct6,
+    BgmAct7,
     BgmCount
 };
 

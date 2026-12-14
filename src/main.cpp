@@ -75,11 +75,52 @@ static void SaveShot(Game& g, const char* name)
     TraceLog(LOG_INFO, "IRON TIDE: wrote %s", out.c_str());
 }
 
+static int BossShotIndex(const std::string& name)
+{
+    struct Entry { const char* name; int index; };
+    static const Entry table[] = {
+        {"oldmule", 0}, {"stonemason", 1}, {"echohound", 2}, {"listener", 3},
+        {"parrot", 4}, {"roughdraft", 5}, {"cinder", 6}, {"gunship", 7}, {"skua", 7},
+        {"press9", 8}, {"registrar", 9}, {"tailor", 10}, {"tank", 11}, {"bulwark", 11},
+        {"ferryman", 12}, {"lamplighter", 13}, {"quietmile", 14}, {"walker", 15}, {"lancer", 15},
+        {"announcer", 16}, {"looper", 17}, {"cantor", 18}, {"choir", 19},
+        {"archivist", 20}, {"mapper", 21}, {"okoro", 22}, {"mammoth", 23}, {"boss", 23},
+        {"hollowsquad", 24}, {"voicehorizon", 25}, {"calf", 26}, {"faircopy", 27},
+    };
+    for (const Entry& e : table)
+        if (name == e.name) return e.index;
+    return -1;
+}
+
 static void SetupShot(Game& g, const std::string& name)
 {
     g.settings.shake = false;
     g.skipStory = true;
     g.skipActCards = true;
+
+    int bossShot = BossShotIndex(name);
+    if (bossShot >= 0) {
+        int act = bossShot / BOSSES_PER_ACT + 1;
+        int slot = bossShot % BOSSES_PER_ACT;
+        g.BeginAct(act);
+        g.bossesBeaten = slot;
+        g.bossesBeatenCommitted = slot;
+        g.StartBossFight(bossShot);
+        g.player.invuln = 0;
+        g.player.hp = g.player.maxHp;
+        g.player.pos = {g.arenaStart + 64.0f, 224.0f};
+        g.player.facingRight = true;
+        g.camX = g.arenaStart;
+        g.fade = 0;
+        g.boss.hp = g.boss.maxHp * 0.56f;
+        g.boss.phase = 1;
+        for (int i = 0; i < 24; i++) g.Update(1.0f / 60.0f, Input{});
+        g.player.pos = {g.arenaStart + 64.0f, 224.0f};
+        g.player.hp = g.player.maxHp;
+        g.player.invuln = 0;
+        g.camX = g.arenaStart;
+        return;
+    }
 
     if (name == "menu") {
         g.scene = Scene::Menu;
@@ -98,24 +139,28 @@ static void SetupShot(Game& g, const std::string& name)
         g.actIndex = 5;
         g.actTimer = 1.5f;
         g.fade = 0;
-    } else if (name == "talk" || name == "talk3") {
+    } else if (name == "talk" || name == "talk3" || name == "talkrook" || name == "talkilya") {
         g.skipStory = false;
         g.skipActCards = true;
         if (name == "talk3") g.BeginAct(3);
+        else if (name == "talkilya") g.BeginAct(4);
         else g.StartGame();
         for (int i = 0; i < 20; i++) g.Update(1.0f / 60.0f, Input{});
+        if (name == "talkrook") {
+            g.dialogueIndex = 2;
+            g.PrepareDialogueLine();
+        }
         g.dialogueChars = 999;
         g.dialogueVoiced = 999;
         g.player.pos = {120, 224};
         g.camX = 0;
         g.fade = 0;
-    } else if (name == "play" || name == "pause" || name == "mid" || name == "pit" ||
-               name == "exit") {
+    } else if (name == "play" || name == "pause" || name == "mid" || name == "pit" || name == "exit") {
         g.StartGame();
         g.player.invuln = 0;
         if (name == "mid") {
-            g.player.pos = {620, 224};
-            g.camX = 460;
+            g.player.pos = {820, 224};
+            g.camX = 660;
         } else if (name == "pit") {
             g.player.pos = {310, 224};
             g.camX = 170;
@@ -138,41 +183,17 @@ static void SetupShot(Game& g, const std::string& name)
             g.scene = Scene::Pause;
             g.menuIndex = 0;
         }
-    } else if (name == "gunship" || name == "tank" || name == "walker" || name == "boss") {
-        int act = name == "gunship" ? 2 : name == "tank" ? 3 : name == "walker" ? 4 : 5;
-        g.BeginAct(act);
-        g.player.pos = {80, 224};
-        g.player.invuln = 0;
-        g.player.facingRight = true;
-        g.player.hp = g.player.maxHp;
-        g.fade = 0;
-        g.camX = 0;
-        g.boss.hp = g.boss.maxHp * 0.55f;
-        g.boss.phase = 2;
-        for (auto& e : g.enemies) e.active = true;
-        if (g.boss.type == BossType::Mammoth || g.boss.type == BossType::Walker) {
-            g.boss.state = BossState::Laser;
-            g.boss.timer = 0.6f;
-        } else if (g.boss.type == BossType::Tank) {
-            g.boss.state = BossState::StompWind;
-            g.boss.timer = 0.4f;
-        } else {
-            g.boss.state = BossState::Burst;
-            g.boss.fired = 1;
-            g.boss.timer = 0.1f;
-        }
-        g.SpawnBullet({100, 214}, {340, 0}, 10, BulletKind::Player, true);
-        g.SpawnBoom({150, 160}, 0.9f);
-        g.SpawnBurst({110, 180}, {255, 200, 120, 255}, 16, 150, 120);
     } else if (name == "clear" || name == "congrats" || name == "lose") {
-        g.BeginAct(5);
+        g.BeginAct(7);
+        g.bossesBeaten = 3;
+        g.bossesBeatenCommitted = 3;
+        g.StartBossFight((ACT_COUNT - 1) * BOSSES_PER_ACT + 3);
         g.scene = Scene::Clear;
         g.victory = name != "lose";
-        g.camX = 0;
-        g.player.pos = {80, 224};
+        g.camX = g.arenaStart;
+        g.player.pos = {g.arenaStart + 84.0f, 224};
         g.player.invuln = 0;
         g.fade = 0;
-        g.boss.Reset(BossType::Mammoth, {272, 224}, 0);
         g.boss.hp = 400;
         g.boss.phase = 2;
         g.boss.active = g.victory;
@@ -185,9 +206,9 @@ static void SetupShot(Game& g, const std::string& name)
             g.tries = 0;
         }
         g.clearTimer = name == "clear" ? 3.4f : (name == "congrats" ? 1.2f : 1.6f);
-        g.SpawnBoom({282, 140}, 1.0f);
-        g.SpawnBoom({240, 200}, 0.8f);
-        g.SpawnBurst({260, 170}, {255, 200, 120, 255}, 20, 130, 100);
+        g.SpawnBoom({g.boss.pos.x, 140}, 1.0f);
+        g.SpawnBoom({g.boss.pos.x - 40, 200}, 0.8f);
+        g.SpawnBurst({g.boss.pos.x, 170}, {255, 200, 120, 255}, 20, 130, 100);
     }
 }
 
@@ -205,54 +226,71 @@ static int RunSmoke(Game& g)
     g.skipActCards = true;
     g.StartGame();
     check(g.actIndex == 1 && g.scene == Scene::Play, "act1 starts in Play");
-    check(g.level.theme == 0 && g.level.hasExit, "act1 shore map and exit");
+    check(g.level.theme == 0, "act1 shore theme");
+    check(g.level.bossTriggers.size() == BOSSES_PER_ACT, "act1 has four boss triggers");
+    check(g.level.checkpoints.size() == BOSSES_PER_ACT, "act1 has four checkpoints");
     if (g.audio.ready) check(g.audio.currentBgm == BgmAct1, "act1 bgm selected");
 
-    // Act I run: move, jump, shoot, then reach the checkpoint and the exit.
-    for (int frame = 0; frame < 240; frame++) {
+    // Basic movement and jump.
+    float startX = g.player.pos.x;
+    for (int i = 0; i < 50; i++) {
         Input in;
         in.right = true;
-        in.shoot = true;
-        in.jump = (frame % 50) < 22;
-        in.jumpPressed = (frame % 50) == 0;
+        in.jump = i < 22;
+        in.jumpPressed = i == 0;
         g.Update(1.0f / 60.0f, in);
     }
-    check(!g.level.checkpoints.empty(), "act1 has a checkpoint");
-    if (!g.level.checkpoints.empty()) {
-        g.player.pos = {g.level.checkpoints[0].x + 4, 224};
-        g.Update(1.0f / 60.0f, Input{});
-        check(g.checkpoint.x >= g.level.checkpoints[0].x - 4, "checkpoint commits");
-    }
-    int act1Width = g.level.w;
-    g.player.pos = {g.level.exitPos.x, 224};
-    g.Update(1.0f / 60.0f, Input{});
-    check(g.actIndex == 2 && g.scene == Scene::Play, "act1 exit opens act2");
-    check(g.level.theme == 1 && g.boss.type == BossType::Gunship && g.boss.active,
-          "act2 storm arena and gunship");
+    check(g.player.pos.x > startX + 30.0f, "player moves right and jumps");
 
-    int widths[6] = {0, 0, 0, 0, 0, 0};
-    int themes[6] = {0, 0, 0, 0, 0, 0};
-    widths[1] = act1Width;
-    themes[1] = 0;
-
-    for (int act = 2; act <= 5; act++) {
-        check(g.actIndex == act && g.scene == Scene::Play, "act advances");
-        check(g.boss.active && g.bossFight, "boss active at act start");
-        if (g.audio.ready) check(g.audio.currentBgm == act, "act bgm selected");
-        widths[act] = g.level.w;
-        themes[act] = g.level.theme;
-        g.player.invuln = 999;
-        g.boss.hp = 1;
-        g.SpawnBullet({g.boss.pos.x, g.boss.pos.y - 40}, {0, 0}, 999,
-                      BulletKind::Player, true);
-        int guard = 0;
-        while (g.actIndex == act && guard++ < 500) g.Update(1.0f / 60.0f, Input{});
-        if (act < 5) check(g.actIndex == act + 1, "boss defeat opens next act");
-        else check(g.scene == Scene::Clear && g.victory, "mammoth defeat reaches victory");
+    // Full seven-act, 28-boss campaign.
+    for (int act = 1; act <= ACT_COUNT; act++) {
+        if (g.actIndex != act || g.scene != Scene::Play) g.BeginAct(act);
+        check(g.actIndex == act && g.scene == Scene::Play, "act starts in Play");
+        check(g.level.theme == act - 1, "each act has its own theme");
+        check(g.level.bossTriggers.size() == BOSSES_PER_ACT, "each act has four boss triggers");
+        check(g.level.checkpoints.size() == BOSSES_PER_ACT, "each act has four checkpoints");
+        if (g.audio.ready) check(g.audio.currentBgm == act, "each act selects its bgm");
+        for (int slot = 0; slot < BOSSES_PER_ACT; slot++) {
+            if (g.scene == Scene::Clear) break;
+            int idx = (act - 1) * BOSSES_PER_ACT + slot;
+            if (g.actIndex != act || g.scene != Scene::Play) break;
+            check(!g.boss.active && g.bossesBeaten == slot, "boss waits at its trigger");
+            g.player.dead = false;
+            g.player.hp = g.player.maxHp;
+            g.player.invuln = 999.0f;
+            Vector2 trig = g.level.bossTriggers[slot];
+            g.player.pos = {trig.x + 2.0f, trig.y};
+            g.camX = std::max(0.0f, trig.x - VW * 0.4f);
+            g.Update(1.0f / 60.0f, Input{});
+            bool started = g.boss.active && g.bossFight && g.boss.id == (BossId)idx;
+            if (!started) TraceLog(LOG_WARNING, "smoke: boss %d did not start (act %d slot %d)", idx, act, slot);
+            check(started, "boss triggers in order");
+            if (!started) continue;
+            g.player.invuln = 999.0f;
+            g.player.hp = g.player.maxHp;
+            g.boss.hp = 1.0f;
+            g.SpawnBullet({g.boss.pos.x, g.boss.pos.y - 30.0f}, {0, 0}, 999,
+                          BulletKind::Player, true);
+            int guard = 0;
+            if (slot < BOSSES_PER_ACT - 1) {
+                while (g.actIndex == act && guard++ < 900 &&
+                       !(g.bossesBeaten == slot + 1 && !g.boss.active))
+                    g.Update(1.0f / 60.0f, Input{});
+                if (!(g.actIndex == act && g.bossesBeaten == slot + 1 && !g.boss.active))
+                    TraceLog(LOG_WARNING, "smoke: mini boss %d stalled (act %d slot %d, beaten %d, bossActive %d, dying %d, hp %.1f, scene %d)",
+                             idx, act, slot, g.bossesBeaten, g.boss.active, g.boss.dying, g.boss.hp, (int)g.scene);
+                check(g.actIndex == act && g.bossesBeaten == slot + 1 && !g.boss.active,
+                      "mini boss defeat advances within the act");
+            } else if (act < ACT_COUNT) {
+                while (g.actIndex == act && guard++ < 900) g.Update(1.0f / 60.0f, Input{});
+                check(g.actIndex == act + 1 && g.scene == Scene::Play,
+                      "big boss defeat opens the next act");
+            } else {
+                while (g.scene != Scene::Clear && guard++ < 900) g.Update(1.0f / 60.0f, Input{});
+                check(g.scene == Scene::Clear && g.victory, "fair copy defeat reaches victory");
+            }
+        }
     }
-    for (int act = 2; act <= 5; act++)
-        check(themes[act] == act - 1, "each boss act has its own theme");
-    check(widths[1] > widths[2], "act1 is a run map, bosses are arenas");
 
     for (int i = 0; i < 220; i++) g.Update(1.0f / 60.0f, Input{});
     Input clearKey;
@@ -262,7 +300,7 @@ static int RunSmoke(Game& g)
     if (g.audio.ready) check(g.audio.currentBgm == BgmMenu, "menu bgm after victory");
 
     // Checkpoint-scoped enemy memory.
-    g.StartGame();
+    g.BeginAct(1);
     check(!g.enemies.empty(), "act1 spawns enemies");
     int killedBefore = g.enemies.empty() ? -1 : g.enemies[0].id;
     if (!g.enemies.empty()) {
@@ -271,8 +309,9 @@ static int RunSmoke(Game& g)
                       BulletKind::Player, true);
         g.Update(1.0f / 60.0f, Input{});
     }
-    g.player.pos = {g.level.checkpoints[0].x + 12, 224};
-    g.Update(1.0f / 60.0f, Input{});  // commits the kills so far
+    g.player.invuln = 999.0f;
+    g.player.pos = {g.level.checkpoints[0].x + 12, g.level.checkpoints[0].y};
+    g.Update(1.0f / 60.0f, Input{});
     int killedAfter = -1;
     for (auto& e : g.enemies) {
         if (e.alive && e.id != killedBefore) {
@@ -291,19 +330,21 @@ static int RunSmoke(Game& g)
     }
     check(!beforePresent, "checkpoint keeps earlier kills dead");
     check(afterPresent, "checkpoint restores later kills");
-    TraceLog(LOG_INFO, "memory: beforeCheckpoint=%d afterCheckpoint=%d",
-             beforePresent, afterPresent);
 
     // Solid boss body.
     g.BeginAct(3);
+    g.bossesBeaten = 0;
+    g.StartBossFight((3 - 1) * BOSSES_PER_ACT);
     g.player.invuln = 999;
     g.player.pos = {g.boss.pos.x, 224};
     g.Update(1.0f / 60.0f, Input{});
     check(!CheckCollisionRecs(g.player.Hitbox(), g.boss.Hitbox()), "solid boss body");
-    TraceLog(LOG_INFO, "boss body: playerX=%.0f bossX=%.0f", g.player.pos.x, g.boss.pos.x);
 
-    // Two-sided shockwave.
+    // Two-sided shockwave (Bulwark).
     g.BeginAct(3);
+    g.bossesBeaten = 3;
+    g.StartBossFight((3 - 1) * BOSSES_PER_ACT + 3);
+    g.camX = g.arenaStart;
     g.player.invuln = 999;
     g.player.pos = {g.boss.pos.x + 90, 224};
     g.boss.state = BossState::StompWind;
@@ -314,9 +355,13 @@ static int RunSmoke(Game& g)
         if (b.kind == BulletKind::Shockwave && b.vel.x > 0) shockRight = true;
     check(shockRight, "two-sided shockwave");
 
-    // Two-sided laser.
+    // Two-sided laser (Lancer).
     g.BeginAct(4);
-    g.player.pos = {g.boss.pos.x + 90, 224};
+    g.bossesBeaten = 3;
+    g.StartBossFight((4 - 1) * BOSSES_PER_ACT + 3);
+    g.camX = g.arenaStart;
+    g.player.invuln = 999;
+    g.player.pos = {g.boss.pos.x + 100, 224};
     g.player.invuln = 0;
     g.player.hp = 6;
     g.boss.laserRight = true;
@@ -325,7 +370,6 @@ static int RunSmoke(Game& g)
     int hpBeforeLaser = g.player.hp;
     g.Update(1.0f / 60.0f, Input{});
     check(g.player.hp < hpBeforeLaser, "two-sided laser");
-    TraceLog(LOG_INFO, "laser: before=%d after=%d", hpBeforeLaser, g.player.hp);
 
     // Non-final death consumes exactly one try and respawns.
     g.BeginAct(1);
@@ -358,27 +402,58 @@ static int RunSmoke(Game& g)
     for (int i = 0; i < 220; i++) g.Update(1.0f / 60.0f, Input{});
     check(g.scene == Scene::Dialogue, "act card leads to dialogue");
     int guard = 0;
-    while (g.scene == Scene::Dialogue && guard++ < 1200) {
+    while (g.scene == Scene::Dialogue && guard++ < 2400) {
         Input in;
-        if (guard % 16 == 0) in.confirmPressed = true;
+        if (guard % 12 == 0) in.confirmPressed = true;
         g.Update(1.0f / 60.0f, in);
     }
     check(g.scene == Scene::Play && g.actIndex == 1, "intro dialogue leads to play");
 
-    // Boss intro: dialogue holds the fight until the last line.
+    // Boss intro: dialogue holds the first mini-boss until the last line.
     g.skipActCards = true;
-    g.BeginAct(2);
-    check(g.scene == Scene::Dialogue, "boss intro dialogue");
+    g.player.invuln = 999;
+    g.player.pos = {g.level.bossTriggers[0].x + 2.0f, g.level.bossTriggers[0].y};
+    g.Update(1.0f / 60.0f, Input{});
+    check(g.scene == Scene::Dialogue && !g.boss.active, "boss intro dialogue holds the fight");
     guard = 0;
-    while (g.scene == Scene::Dialogue && guard++ < 900) {
+    while (g.scene == Scene::Dialogue && guard++ < 2400) {
         Input in;
-        if (guard % 16 == 0) in.confirmPressed = true;
+        if (guard % 12 == 0) in.confirmPressed = true;
         g.Update(1.0f / 60.0f, in);
     }
-    check(g.scene == Scene::Play && g.boss.active && g.bossFight,
+    check(g.scene == Scene::Play && g.boss.active && g.boss.id == BossId::OldMule,
           "boss starts after dialogue");
 
-    // Procedural voices exist.
+    // Every boss survives a short attack sample in each phase without leaving the arena.
+    g.skipStory = true;
+    g.skipActCards = true;
+    for (int i = 0; i < BOSS_COUNT; i++) {
+        int act = i / BOSSES_PER_ACT + 1;
+        int slot = i % BOSSES_PER_ACT;
+        g.BeginAct(act);
+        g.bossesBeaten = slot;
+        g.StartBossFight(i);
+        g.camX = g.arenaStart;
+        g.player.invuln = 999.0f;
+        g.player.hp = g.player.maxHp;
+        g.player.pos = {g.arenaStart + 60.0f, 224.0f};
+        const BossDef& def = GetBossDef((BossId)i);
+        int samples = def.big ? 3 : 2;
+        for (int s = 0; s < samples; s++) {
+            g.boss.hp = g.boss.maxHp * (s == 0 ? 0.9f : (s == 1 ? 0.4f : 0.2f));
+            for (int f = 0; f < 40 && g.scene == Scene::Play; f++)
+                g.Update(1.0f / 60.0f, Input{});
+        }
+        bool inArena = g.boss.pos.x >= g.arenaStart - 8.0f &&
+                       g.boss.pos.x <= g.arenaStart + VW + 8.0f &&
+                       g.boss.pos.y >= 0.0f && g.boss.pos.y <= 260.0f;
+        if (!(g.boss.active && inArena))
+            TraceLog(LOG_WARNING, "smoke: boss attack sample failed id=%d active=%d pos=(%.0f,%.0f) arena=%.0f scene=%d",
+                     i, g.boss.active, g.boss.pos.x, g.boss.pos.y, g.arenaStart, (int)g.scene);
+        check(g.boss.active && inArena, "boss attack sample stays valid");
+    }
+
+    // Procedural voices and all BGM tracks exist.
     if (g.audio.ready) {
         check(g.audio.voice[(int)Voice::Rook].frameCount > 0, "rook voice synth");
         check(g.audio.voice[(int)Voice::Kessler].frameCount > 0, "kessler voice synth");
@@ -446,18 +521,14 @@ int main(int argc, char** argv)
     RenderTexture2D target = LoadRenderTexture((int)VW, (int)VH);
     SetTextureFilter(target.texture, TEXTURE_FILTER_POINT);
 
-    double acc = 0;
-    const double step = 1.0 / 60.0;
-
     while (!WindowShouldClose() && !game.quit) {
         Input in = ReadInput();
-        acc += std::min((double)GetFrameTime(), 0.25);
-        while (acc >= step) {
-            game.Update((float)step, in);
-            in.ClearPressed();
-            acc -= step;
-            if (game.quit) break;
+        float dt = std::min(GetFrameTime(), 1.0f / 30.0f);
+        if (IsKeyPressed(KEY_F11)) {
+            game.settings.fullscreen = !game.settings.fullscreen;
+            game.displayDirty = true;
         }
+        game.Update(dt, in);
         game.audio.Update();
 
         BeginTextureMode(target);
@@ -467,18 +538,12 @@ int main(int argc, char** argv)
 
         BeginDrawing();
         ClearBackground(BLACK);
-        float sw = (float)GetScreenWidth();
-        float sh = (float)GetScreenHeight();
-        float fit = std::min(sw / VW, sh / VH);
-        float scale = std::max(1.0f, floorf(fit));
-        float dw = VW * scale;
-        float dh = VH * scale;
-        if (dw > sw || dh > sh) {
-            dw = VW * fit;
-            dh = VH * fit;
-        }
+        int ww = GetScreenWidth(), wh = GetScreenHeight();
+        float scale = std::min((float)ww / VW, (float)wh / VH);
+        if (scale >= 1.0f && std::fabs(scale - std::round(scale)) < 0.01f) scale = std::round(scale);
+        float dw = VW * scale, dh = VH * scale;
         Rectangle src = {0, 0, VW, -VH};
-        Rectangle dst = {(sw - dw) / 2, (sh - dh) / 2, dw, dh};
+        Rectangle dst = {(ww - dw) * 0.5f, (wh - dh) * 0.5f, dw, dh};
         DrawTexturePro(target.texture, src, dst, {0, 0}, 0, WHITE);
         EndDrawing();
     }
