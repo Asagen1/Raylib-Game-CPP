@@ -1,0 +1,925 @@
+"""Generates every pixel asset for IRON TIDE into assets/ using Pillow."""
+import math
+import os
+import random
+
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, "assets")
+SCREENS = os.path.join(ROOT, "screens")
+
+C = {
+    "OUTLINE": (16, 14, 22, 255),
+    "WHITE": (244, 240, 230, 255),
+    "BLACK": (0, 0, 0, 255),
+    "SKIN": (238, 176, 110, 255),
+    "SKIN_MID": (196, 122, 76, 255),
+    "SKIN_DARK": (136, 72, 52, 255),
+    "RED": (226, 54, 58, 255),
+    "RED_LIGHT": (255, 112, 96, 255),
+    "RED_DARK": (150, 30, 44, 255),
+    "OLIVE": (88, 138, 62, 255),
+    "OLIVE_LIGHT": (132, 180, 88, 255),
+    "OLIVE_DARK": (52, 90, 44, 255),
+    "NAVY": (46, 74, 134, 255),
+    "NAVY_LIGHT": (76, 114, 178, 255),
+    "NAVY_DARK": (28, 44, 88, 255),
+    "STEEL": (122, 132, 148, 255),
+    "STEEL_LIGHT": (182, 194, 208, 255),
+    "STEEL_DARK": (64, 72, 86, 255),
+    "STEEL_DARKER": (40, 46, 58, 255),
+    "GOLD": (242, 193, 78, 255),
+    "GOLD_DARK": (176, 126, 40, 255),
+    "FIRE_Y": (255, 244, 168, 255),
+    "FIRE_O": (255, 176, 48, 255),
+    "FIRE_R": (238, 92, 38, 255),
+    "FIRE_D": (150, 34, 30, 255),
+    "SMOKE": (86, 78, 84, 255),
+    "SMOKE_DARK": (52, 46, 54, 255),
+    "GRASS": (74, 168, 84, 255),
+    "GRASS_LIGHT": (118, 206, 96, 255),
+    "GRASS_DARK": (38, 96, 52, 255),
+    "BROWN": (146, 96, 58, 255),
+    "BROWN_LIGHT": (192, 142, 90, 255),
+    "BROWN_DARK": (92, 58, 40, 255),
+    "DIRT": (122, 82, 54, 255),
+    "DIRT_DARK": (88, 58, 42, 255),
+    "DIRT_LIGHT": (158, 112, 74, 255),
+    "CONCRETE": (112, 116, 124, 255),
+    "CONCRETE_DARK": (76, 80, 90, 255),
+    "CONCRETE_LIGHT": (146, 152, 160, 255),
+    "CYAN": (94, 224, 236, 255),
+    "CYAN_DARK": (40, 140, 164, 255),
+    "PURPLE": (76, 58, 118, 255),
+    "PURPLE_DARK": (46, 34, 76, 255),
+    "SAND": (222, 200, 148, 255),
+    "SAND_DARK": (170, 146, 104, 255),
+    "YELLOW": (246, 208, 64, 255),
+    "HAZARD": (28, 24, 30, 255),
+    "ORANGE": (240, 140, 52, 255),
+}
+
+
+def img(w, h):
+    return Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+
+def R(im, x, y, w, h, c):
+    if w <= 0 or h <= 0:
+        return
+    ImageDraw.Draw(im).rectangle([int(x), int(y), int(x + w - 1), int(y + h - 1)], fill=c)
+
+
+def PX(im, x, y, c):
+    if 0 <= x < im.width and 0 <= y < im.height:
+        im.putpixel((int(x), int(y)), c)
+
+
+def seg(im, x0, y0, x1, y1, w, c):
+    steps = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+    for i in range(steps):
+        t = i / max(1, steps - 1)
+        x = round(x0 + (x1 - x0) * t)
+        y = round(y0 + (y1 - y0) * t)
+        R(im, x - w // 2, y - w // 2, w, w, c)
+
+
+def bevel(im, x, y, w, h, c, cut=2):
+    R(im, x + cut, y, w - cut * 2, h, c)
+    R(im, x, y + cut, w, h - cut * 2, c)
+
+
+def plate(im, x, y, w, h, base, light, dark, cut=2):
+    bevel(im, x, y, w, h, base, cut)
+    R(im, x + cut, y, w - cut * 2, 1, light)
+    R(im, x + cut, y + h - 1, w - cut * 2, 1, dark)
+    R(im, x, y + cut, 1, h - cut * 2, light)
+    R(im, x + w - 1, y + cut, 1, h - cut * 2, dark)
+
+
+def rivet(im, x, y):
+    PX(im, x, y, C["STEEL_LIGHT"])
+    PX(im, x + 1, y, C["STEEL_DARK"])
+    PX(im, x, y + 1, C["STEEL_DARK"])
+    PX(im, x + 1, y + 1, C["STEEL_DARKER"])
+
+
+def outline(im, color=None, radius=1):
+    color = color or C["OUTLINE"]
+    alpha = im.split()[3].filter(ImageFilter.MaxFilter(radius * 2 + 1))
+    layer = Image.new("RGBA", im.size, color)
+    layer.putalpha(alpha)
+    return Image.alpha_composite(layer, im)
+
+
+def save(im, name):
+    im.save(os.path.join(ASSETS, name))
+
+
+# ---------------------------------------------------------------- font
+
+G = {
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+    "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+    "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    "F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+    "G": ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+    "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "I": ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+    "J": ["00111", "00010", "00010", "00010", "10010", "10010", "01100"],
+    "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+    "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+    "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+    "Q": ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+    "W": ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+    "X": ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+    "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+    "Z": ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+    "0": ["01110", "10011", "10101", "10101", "10101", "11001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["01110", "10000", "10000", "11110", "10001", "10001", "01110"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00001", "01110"],
+    ".": ["00000", "00000", "00000", "00000", "00000", "00110", "00110"],
+    ":": ["00000", "00110", "00110", "00000", "00110", "00110", "00000"],
+    "-": ["00000", "00000", "00000", "01110", "00000", "00000", "00000"],
+    "/": ["00001", "00010", "00010", "00100", "01000", "01000", "10000"],
+    "'": ["00100", "00100", "00000", "00000", "00000", "00000", "00000"],
+    "!": ["00100", "00100", "00100", "00100", "00100", "00000", "00100"],
+    "?": ["01110", "10001", "00001", "00010", "00100", "00000", "00100"],
+    " ": ["00000"] * 7,
+}
+
+FONT_ORDER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-/'!? "
+
+
+def draw_text(im, text, x, y, scale, color, spacing=1):
+    cx = x
+    for ch in text.upper():
+        glyph = G.get(ch, G[" "])
+        for gy, row in enumerate(glyph):
+            for gx, v in enumerate(row):
+                if v == "1":
+                    R(im, cx + gx * scale, y + gy * scale, scale, scale, color)
+        cx += (5 + spacing) * scale
+    return cx
+
+
+def make_font():
+    im = img(16 * 6, 6 * 8)
+    for i, ch in enumerate(FONT_ORDER):
+        col, row = i % 16, i // 16
+        draw_text(im, ch, col * 6, row * 8, 1, C["WHITE"], spacing=0)
+    save(im, "font.png")
+
+
+def star(size, color, outline_color=None):
+    im = img(size, size)
+    cx = cy = size / 2.0
+    pts = []
+    for i in range(10):
+        ang = -math.pi / 2 + i * math.pi / 5
+        r = size * (0.48 if i % 2 == 0 else 0.2)
+        pts.append((cx + math.cos(ang) * r, cy + math.sin(ang) * r))
+    ImageDraw.Draw(im).polygon(pts, fill=color)
+    return outline(im, outline_color) if outline_color else im
+
+
+def make_logo():
+    text = "IRON TIDE"
+    scale = 6
+    tw = len(text) * 6 * scale
+    th = 7 * scale
+    canvas = img(tw + 46, th + 14)
+    star_im = star(40, C["RED"], C["OUTLINE"])
+    canvas.alpha_composite(star_im, (2, (canvas.height - 40) // 2))
+    mask = img(tw, th)
+    draw_text(mask, text, 0, 0, scale, C["WHITE"], spacing=1)
+    metal = [(255, 255, 255, 255), (255, 240, 190, 255), (255, 214, 110, 255),
+             (246, 176, 56, 255), (214, 132, 36, 255), (150, 88, 26, 255)]
+    src = mask.load()
+    tinted = img(tw, th)
+    dst = tinted.load()
+    for y in range(th):
+        col = metal[min(len(metal) - 1, y * len(metal) // th)]
+        for x in range(tw):
+            if src[x, y][3] > 0:
+                dst[x, y] = col
+    tinted = outline(tinted, C["OUTLINE"], 2)
+    canvas.alpha_composite(tinted, (42, 4))
+    save(canvas, "logo.png")
+    return canvas
+
+
+# ---------------------------------------------------------------- player
+
+def player_leg(im, hip, foot, color, boot_color):
+    knee = ((hip[0] + foot[0]) // 2 + 1, (hip[1] + foot[1]) // 2)
+    seg(im, hip[0], hip[1], knee[0], knee[1], 6, color)
+    seg(im, knee[0], knee[1], foot[0], foot[1] - 2, 5, color)
+    R(im, foot[0] - 4, foot[1] - 2, 9, 4, boot_color)
+    R(im, foot[0] - 4, foot[1] + 1, 9, 1, C["STEEL_DARKER"])
+
+
+def draw_player(frame):
+    im = img(42, 50)
+    bob = -1 if frame in ("run1", "run3") else 0
+    lean = 1 if frame in ("shoot", "run0", "run2") else 0
+    if frame == "run0":
+        feet = [(11, 46), (28, 45)]
+    elif frame == "run1":
+        feet = [(16, 46), (24, 46)]
+    elif frame == "run2":
+        feet = [(28, 46), (11, 45)]
+    elif frame == "run3":
+        feet = [(25, 46), (15, 46)]
+    elif frame == "jump":
+        feet = [(14, 40), (27, 41)]
+    else:
+        feet = [(15, 46), (25, 46)]
+
+    hip_y = 31 + bob
+    player_leg(im, (17, hip_y), feet[0], C["NAVY_DARK"], C["BROWN_DARK"])
+    player_leg(im, (22, hip_y), feet[1], C["NAVY"], C["BROWN_DARK"])
+
+    # torso
+    tx = 14 + lean
+    R(im, tx, 16 + bob, 13, 15, C["OLIVE"])
+    R(im, tx, 16 + bob, 3, 15, C["OLIVE_DARK"])
+    R(im, tx + 2, 17 + bob, 9, 2, C["OLIVE_LIGHT"])
+    R(im, tx + 4, 16 + bob, 5, 2, C["STEEL_DARK"])
+    R(im, tx, 29 + bob, 13, 3, C["BROWN_DARK"])
+    R(im, tx + 5, 29 + bob, 3, 3, C["GOLD"])
+    R(im, tx + 2, 23 + bob, 4, 4, C["OLIVE_DARK"])
+    R(im, tx + 8, 23 + bob, 4, 4, C["OLIVE_DARK"])
+    PX(im, tx + 3, 24 + bob, C["GOLD_DARK"])
+    PX(im, tx + 9, 24 + bob, C["GOLD_DARK"])
+
+    # back arm
+    seg(im, tx + 1, 19 + bob, tx - 2, 26 + bob, 5, C["OLIVE_DARK"])
+    R(im, tx - 4, 25 + bob, 3, 3, C["SKIN_MID"])
+
+    # head
+    hx = 16 + lean
+    hy = 5 + bob
+    R(im, hx, hy + 2, 10, 9, C["SKIN"])
+    R(im, hx, hy + 8, 10, 2, C["SKIN_MID"])
+    R(im, hx, hy, 12, 3, C["RED"])
+    R(im, hx, hy + 2, 12, 1, C["RED_DARK"])
+    R(im, hx + 1, hy, 10, 1, C["RED_LIGHT"])
+    R(im, hx - 2, hy + 2, 3, 3, C["RED_DARK"])
+    # bandana tails, waved per frame
+    wave = {"run0": 1, "run1": 0, "run2": -1, "run3": 0}.get(frame, 0)
+    seg(im, hx - 2, hy + 3, hx - 8, hy + 1 + wave, 2, C["RED_DARK"])
+    seg(im, hx - 2, hy + 5, hx - 7, hy + 6 - wave, 2, C["RED"])
+    PX(im, hx + 6, hy + 5, C["OUTLINE"])
+    PX(im, hx + 7, hy + 5, C["OUTLINE"])
+    PX(im, hx + 6, hy + 6, C["WHITE"])
+    R(im, hx + 5, hy + 4, 3, 1, C["OUTLINE"])
+    R(im, hx + 5, hy + 9, 3, 1, C["SKIN_DARK"])
+    R(im, hx - 1, hy + 5, 2, 2, C["SKIN_MID"])
+
+    if frame == "aimup":
+        # right arm raised, vertical rifle
+        seg(im, tx + 10, 19 + bob, tx + 12, 13 + bob, 5, C["OLIVE"])
+        R(im, tx + 10, 11 + bob, 3, 3, C["SKIN"])
+        R(im, tx + 11, 6 + bob, 4, 8, C["STEEL"])
+        R(im, tx + 12, 6 + bob, 1, 8, C["STEEL_LIGHT"])
+        R(im, tx + 12, 1 + bob, 2, 5, C["STEEL_DARK"])
+        R(im, tx + 11, 14 + bob, 4, 3, C["BROWN"])
+        R(im, tx + 8, 10 + bob, 3, 4, C["STEEL_DARK"])
+    else:
+        # front arm
+        seg(im, tx + 10, 19 + bob, tx + 13, 24 + bob, 5, C["OLIVE"])
+        R(im, tx + 12, 22 + bob, 4, 4, C["SKIN"])
+        # rifle
+        R(im, tx + 8, 21 + bob, 5, 4, C["BROWN"])
+        R(im, tx + 13, 21 + bob, 8, 4, C["STEEL"])
+        R(im, tx + 13, 21 + bob, 8, 1, C["STEEL_LIGHT"])
+        R(im, tx + 21, 22 + bob, 6, 2, C["STEEL_DARK"])
+        R(im, tx + 26, 21 + bob, 2, 4, C["STEEL_DARKER"])
+        R(im, tx + 16, 25 + bob, 3, 5, C["STEEL_DARK"])
+        R(im, tx + 12, 25 + bob, 2, 3, C["BROWN_DARK"])
+        R(im, tx + 19, 19 + bob, 2, 2, C["STEEL_DARK"])
+        R(im, tx + 11, 24 + bob, 4, 4, C["SKIN"])
+        PX(im, tx + 11, 24 + bob, C["SKIN_MID"])
+        PX(im, tx + 14, 25 + bob, C["SKIN_MID"])
+
+    im = outline(im)
+    return im
+
+
+def make_player():
+    for frame in ("idle", "run0", "run1", "run2", "run3", "jump", "shoot", "aimup"):
+        save(draw_player(frame), "player_%s.png" % frame)
+
+
+# ---------------------------------------------------------------- enemies
+
+def draw_grunt(frame):
+    im = img(34, 44)
+    if frame == "walk0":
+        feet = [(10, 42), (23, 42)]
+    elif frame == "walk1":
+        feet = [(13, 42), (20, 42)]
+    else:
+        feet = [(11, 42), (22, 42)]
+    for i, foot in enumerate(feet):
+        color = C["RED_DARK"] if i == 0 else (120, 34, 44, 255)
+        seg(im, 13 if i == 0 else 20, 29, foot[0], 38, 5, color)
+        R(im, foot[0] - 3, 38, 7, 4, C["STEEL_DARKER"])
+
+    R(im, 10, 16, 14, 14, C["RED_DARK"])
+    R(im, 10, 16, 3, 14, (104, 28, 40, 255))
+    R(im, 12, 18, 10, 3, C["STEEL_DARK"])
+    R(im, 13, 18, 8, 1, C["STEEL"])
+    R(im, 10, 28, 14, 2, C["STEEL_DARKER"])
+    R(im, 12, 24, 9, 3, C["BROWN_DARK"])
+
+    # helmet
+    R(im, 9, 4, 16, 8, C["STEEL_DARK"])
+    R(im, 9, 4, 14, 3, C["STEEL"])
+    R(im, 9, 4, 10, 1, C["STEEL_LIGHT"])
+    R(im, 7, 11, 19, 2, C["STEEL_DARKER"])
+    # goggles
+    R(im, 12, 8, 8, 3, C["CYAN_DARK"])
+    R(im, 13, 8, 6, 2, C["CYAN"])
+    R(im, 14, 8, 2, 1, C["WHITE"])
+    R(im, 18, 8, 1, 3, C["STEEL_DARKER"])
+    # mask
+    R(im, 12, 12, 7, 4, C["SKIN_DARK"])
+    R(im, 11, 14, 4, 3, C["STEEL_DARK"])
+    PX(im, 12, 15, C["STEEL_LIGHT"])
+
+    # rifle pointing left
+    R(im, 14, 22, 6, 4, C["BROWN_DARK"])
+    R(im, 0, 22, 15, 4, C["STEEL_DARKER"])
+    R(im, 2, 23, 10, 1, C["STEEL"])
+    R(im, 0, 22, 2, 4, C["BLACK"])
+    R(im, 5, 26, 3, 4, C["STEEL_DARKER"])
+    R(im, 1, 20, 2, 2, C["STEEL_DARK"])
+    R(im, 12, 25, 3, 2, C["SKIN_DARK"])
+    im = outline(im)
+    return im
+
+
+def make_grunt():
+    for frame in ("walk0", "walk1", "shoot"):
+        save(draw_grunt(frame), "grunt_%s.png" % frame)
+
+
+def make_turret():
+    im = img(40, 34)
+    # outrigger feet
+    R(im, 2, 27, 11, 6, C["STEEL_DARKER"])
+    R(im, 27, 27, 11, 6, C["STEEL_DARKER"])
+    R(im, 4, 27, 7, 2, C["STEEL"])
+    R(im, 29, 27, 7, 2, C["STEEL"])
+    # base
+    plate(im, 8, 20, 24, 9, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 2)
+    R(im, 15, 15, 10, 7, C["STEEL_DARKER"])
+    # armored head
+    plate(im, 6, 5, 28, 14, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 3)
+    # twin barrels with a gap
+    R(im, 0, 8, 13, 3, C["STEEL_DARKER"])
+    R(im, 0, 14, 13, 3, C["STEEL_DARKER"])
+    R(im, 0, 8, 2, 3, C["BLACK"])
+    R(im, 0, 14, 2, 3, C["BLACK"])
+    R(im, 1, 8, 9, 1, C["STEEL"])
+    R(im, 1, 14, 9, 1, C["STEEL"])
+    R(im, 10, 7, 3, 5, C["STEEL_DARK"])
+    R(im, 10, 13, 3, 5, C["STEEL_DARK"])
+    # sensor
+    R(im, 15, 3, 7, 4, C["STEEL_DARKER"])
+    R(im, 16, 4, 5, 2, C["RED"])
+    R(im, 16, 4, 2, 1, C["RED_LIGHT"])
+    # side ammo box
+    R(im, 30, 12, 8, 9, C["OLIVE_DARK"])
+    R(im, 31, 13, 6, 7, C["OLIVE"])
+    R(im, 32, 14, 4, 1, C["OLIVE_LIGHT"])
+    for x in (8, 31):
+        rivet(im, x, 7)
+        rivet(im, x, 16)
+    im = outline(im)
+    save(im, "turret.png")
+
+
+def make_drone():
+    im = img(38, 20)
+    R(im, 1, 2, 11, 2, C["STEEL_LIGHT"])
+    R(im, 26, 2, 11, 2, C["STEEL_LIGHT"])
+    R(im, 10, 4, 4, 4, C["STEEL_DARK"])
+    R(im, 24, 4, 4, 4, C["STEEL_DARK"])
+    plate(im, 11, 6, 16, 10, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARKER"])
+    R(im, 13, 9, 5, 3, C["RED"])
+    R(im, 13, 9, 2, 1, C["RED_LIGHT"])
+    R(im, 17, 14, 5, 3, C["STEEL_DARKER"])
+    R(im, 18, 0, 1, 6, C["STEEL_DARK"])
+    PX(im, 18, 0, C["RED"])
+    im = outline(im)
+    save(im, "drone.png")
+
+
+# ---------------------------------------------------------------- boss
+
+def make_boss():
+    im = img(170, 134)
+
+    # exhaust stacks behind the torso
+    for x in (122, 130):
+        R(im, x, 10, 5, 18, C["STEEL_DARKER"])
+        R(im, x + 1, 26, 3, 4, C["FIRE_D"])
+        PX(im, x + 2, 27, C["FIRE_O"])
+
+    # rear leg
+    seg(im, 116, 80, 132, 100, 18, C["STEEL_DARK"])
+    seg(im, 132, 100, 122, 122, 14, C["STEEL_DARKER"])
+    plate(im, 104, 120, 40, 12, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 2)
+    plate(im, 124, 92, 18, 18, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 3)
+    seg(im, 120, 82, 131, 98, 3, C["STEEL"])
+    for x in (108, 118, 128):
+        R(im, x, 124, 4, 5, C["HAZARD"])
+
+    # cannon arm
+    plate(im, 14, 26, 30, 26, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 3)
+    seg(im, 28, 50, 20, 62, 12, C["STEEL_DARKER"])
+    plate(im, 0, 56, 34, 24, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 3)
+    R(im, 0, 62, 16, 12, C["STEEL_DARKER"])
+    R(im, 0, 60, 4, 16, C["STEEL_DARK"])
+    R(im, 0, 64, 3, 3, C["BLACK"])
+    R(im, 0, 69, 3, 3, C["BLACK"])
+    for x in (12, 16):
+        R(im, x, 60, 2, 16, C["STEEL_DARK"])
+    ImageDraw.Draw(im).ellipse([17, 57, 37, 77], fill=C["STEEL_DARKER"])
+    ImageDraw.Draw(im).ellipse([20, 60, 34, 74], fill=C["GOLD_DARK"])
+    R(im, 23, 63, 8, 8, C["FIRE_O"])
+    R(im, 25, 65, 4, 4, C["FIRE_Y"])
+    for x in range(6, 30, 7):
+        R(im, x, 76, 4, 3, C["YELLOW"])
+
+    # torso
+    plate(im, 40, 24, 94, 52, (96, 108, 96, 255), C["STEEL_LIGHT"], C["STEEL_DARKER"], 5)
+    plate(im, 44, 26, 86, 20, C["OLIVE"], C["OLIVE_LIGHT"], C["OLIVE_DARK"], 3)
+    R(im, 48, 30, 76, 2, C["OLIVE_LIGHT"])
+    R(im, 48, 40, 20, 6, C["OLIVE_DARK"])
+    R(im, 110, 40, 16, 6, C["OLIVE_DARK"])
+    # cockpit
+    R(im, 76, 34, 28, 26, C["STEEL_DARKER"])
+    R(im, 78, 36, 24, 22, (26, 22, 28, 255))
+    R(im, 80, 41, 20, 4, C["RED_DARK"])
+    R(im, 81, 41, 16, 2, C["RED"])
+    R(im, 82, 41, 8, 1, C["RED_LIGHT"])
+    R(im, 80, 47, 20, 2, C["STEEL_DARK"])
+    for x in (81, 87, 93):
+        R(im, x, 51, 4, 3, C["STEEL_DARK"])
+    # chest vents and rivets
+    for y in (58, 62):
+        for x in range(50, 70, 4):
+            R(im, x, y, 2, 2, C["STEEL_DARKER"])
+    for x in range(48, 132, 12):
+        rivet(im, x, 28)
+        rivet(im, x, 66)
+
+    # pelvis
+    plate(im, 48, 72, 76, 16, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 3)
+    R(im, 52, 76, 68, 2, C["STEEL"])
+
+    # front leg
+    seg(im, 58, 84, 44, 104, 20, C["STEEL"])
+    seg(im, 44, 104, 54, 122, 15, C["STEEL_DARK"])
+    plate(im, 34, 118, 40, 12, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 2)
+    plate(im, 36, 94, 18, 18, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 3)
+    seg(im, 60, 86, 47, 101, 3, C["STEEL_LIGHT"])
+    for x in (40, 50, 60):
+        R(im, x, 122, 4, 5, C["HAZARD"])
+
+    # missile pod (right shoulder)
+    plate(im, 132, 26, 28, 28, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 3)
+    for y in (32, 40, 48):
+        R(im, 134, y, 18, 5, C["STEEL_DARKER"])
+        R(im, 136, y + 1, 14, 3, C["BLACK"])
+        R(im, 136, y + 1, 5, 2, C["RED_DARK"])
+        PX(im, 137, y + 2, C["RED"])
+
+    # claw arm (right)
+    seg(im, 148, 54, 152, 70, 10, C["STEEL_DARK"])
+    plate(im, 140, 66, 22, 20, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 3)
+    R(im, 142, 86, 16, 8, C["STEEL_DARK"])
+    for x in (138, 146, 154):
+        R(im, x, 92, 4, 8, C["STEEL_DARKER"])
+        R(im, x - 2, 98, 6, 3, C["STEEL"])
+
+    # sensor head and antenna
+    R(im, 84, 14, 12, 10, C["STEEL_DARKER"])
+    R(im, 86, 16, 8, 3, C["RED"])
+    R(im, 87, 16, 3, 1, C["RED_LIGHT"])
+    R(im, 89, 6, 2, 8, C["STEEL_DARK"])
+    PX(im, 89, 5, C["RED"])
+
+    # panel seams
+    R(im, 44, 46, 1, 26, C["STEEL_DARKER"])
+    R(im, 130, 26, 1, 44, C["STEEL_DARKER"])
+    for x in (20, 32):
+        rivet(im, x, 30)
+        rivet(im, x, 52)
+    for y in (34, 46, 58):
+        rivet(im, 143, y)
+    im = outline(im)
+    save(im, "boss.png")
+
+
+# ---------------------------------------------------------------- tiles
+
+def make_tiles():
+    im = img(16, 16)
+    R(im, 0, 0, 16, 16, C["DIRT"])
+    for x, y in ((3, 7), (9, 6), (12, 11), (6, 12), (2, 14)):
+        R(im, x, y, 2, 1, C["DIRT_DARK"])
+        PX(im, x, y, C["DIRT_LIGHT"])
+    R(im, 0, 0, 16, 5, C["GRASS"])
+    R(im, 0, 0, 16, 2, C["GRASS_LIGHT"])
+    R(im, 0, 4, 16, 1, C["GRASS_DARK"])
+    for x in (1, 4, 7, 10, 14):
+        R(im, x, 5, 1, 2, C["GRASS"])
+    R(im, 0, 15, 16, 1, (70, 46, 34, 255))
+    save(im, "tile_grass.png")
+
+    im = img(16, 16)
+    R(im, 0, 0, 16, 16, C["DIRT"])
+    for x, y in ((2, 2), (8, 5), (12, 8), (5, 10), (10, 13), (14, 3)):
+        R(im, x, y, 2, 1, C["DIRT_DARK"])
+    R(im, 0, 0, 16, 1, (100, 66, 46, 255))
+    R(im, 0, 15, 16, 1, (70, 46, 34, 255))
+    save(im, "tile_dirt.png")
+
+    im = img(16, 16)
+    R(im, 0, 0, 16, 16, C["STEEL"])
+    R(im, 0, 0, 16, 1, C["STEEL_LIGHT"])
+    R(im, 0, 1, 16, 1, (150, 160, 174, 255))
+    R(im, 0, 13, 16, 3, C["STEEL_DARK"])
+    R(im, 0, 13, 16, 1, C["STEEL_DARKER"])
+    for x in (3, 11):
+        rivet(im, x, 3)
+        rivet(im, x, 10)
+    R(im, 7, 4, 1, 7, C["STEEL_DARK"])
+    R(im, 8, 5, 1, 5, C["STEEL_LIGHT"])
+    save(im, "tile_metal.png")
+
+    im = img(16, 16)
+    R(im, 0, 0, 16, 16, C["OLIVE_DARK"])
+    R(im, 1, 1, 14, 14, C["OLIVE"])
+    R(im, 1, 1, 14, 2, C["OLIVE_LIGHT"])
+    R(im, 1, 13, 14, 2, (38, 66, 34, 255))
+    R(im, 2, 2, 12, 1, C["SAND"])
+    seg(im, 3, 12, 12, 3, 2, C["OLIVE_DARK"])
+    seg(im, 3, 3, 12, 12, 2, C["OLIVE_DARK"])
+    rivet(im, 2, 2)
+    rivet(im, 12, 2)
+    rivet(im, 2, 12)
+    rivet(im, 12, 12)
+    save(im, "tile_crate.png")
+
+    im = img(16, 16)
+    R(im, 0, 0, 16, 16, C["CONCRETE_DARK"])
+    R(im, 1, 1, 14, 7, C["CONCRETE"])
+    R(im, 1, 1, 14, 1, C["CONCRETE_LIGHT"])
+    R(im, 1, 9, 14, 6, (92, 96, 106, 255))
+    R(im, 1, 9, 14, 1, C["CONCRETE"])
+    R(im, 0, 8, 16, 1, C["CONCRETE_DARK"])
+    save(im, "tile_concrete.png")
+
+    im = img(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c = C["YELLOW"] if ((x + y) // 5) % 2 == 0 else C["HAZARD"]
+            PX(im, x, y, c)
+    R(im, 0, 0, 16, 1, C["STEEL_DARK"])
+    R(im, 0, 15, 16, 1, C["STEEL_DARK"])
+    save(im, "tile_hazard.png")
+
+    im = img(16, 16)
+    R(im, 0, 0, 16, 16, C["STEEL_DARKER"])
+    R(im, 1, 3, 14, 10, C["STEEL"])
+    R(im, 1, 3, 14, 2, C["STEEL_LIGHT"])
+    R(im, 1, 11, 14, 2, C["STEEL_DARK"])
+    R(im, 4, 4, 2, 8, C["STEEL_LIGHT"])
+    R(im, 12, 4, 1, 8, C["STEEL_DARK"])
+    save(im, "tile_pipe.png")
+
+    im = img(12, 20)
+    R(im, 1, 1, 10, 18, C["RED_DARK"])
+    R(im, 1, 1, 3, 18, C["RED"])
+    R(im, 1, 1, 10, 2, C["RED_LIGHT"])
+    R(im, 1, 6, 10, 2, C["STEEL_DARK"])
+    R(im, 1, 13, 10, 2, C["STEEL_DARK"])
+    R(im, 3, 8, 6, 4, C["YELLOW"])
+    R(im, 4, 9, 1, 2, C["HAZARD"])
+    R(im, 6, 9, 1, 2, C["HAZARD"])
+    im = outline(im)
+    save(im, "deco_barrel.png")
+
+    im = img(26, 12)
+    R(im, 0, 6, 26, 6, C["SAND_DARK"])
+    R(im, 1, 3, 11, 6, C["SAND"])
+    R(im, 12, 4, 13, 5, C["SAND"])
+    R(im, 1, 3, 11, 1, C["WHITE"])
+    R(im, 13, 4, 11, 1, (236, 220, 180, 255))
+    R(im, 5, 7, 1, 2, C["SAND_DARK"])
+    R(im, 17, 7, 1, 2, C["SAND_DARK"])
+    im = outline(im)
+    save(im, "deco_sandbag.png")
+
+    im = img(16, 34)
+    R(im, 3, 1, 2, 31, C["STEEL_DARK"])
+    R(im, 3, 1, 1, 31, C["STEEL_LIGHT"])
+    R(im, 1, 31, 9, 3, C["STEEL_DARKER"])
+    R(im, 5, 3, 9, 7, C["RED"])
+    R(im, 5, 3, 9, 1, C["RED_LIGHT"])
+    R(im, 5, 3, 1, 7, C["RED_LIGHT"])
+    R(im, 12, 5, 3, 5, C["RED_DARK"])
+    R(im, 9, 5, 3, 3, C["RED_DARK"])
+    save(im, "flag.png")
+
+
+# ---------------------------------------------------------------- backgrounds
+
+def lerp(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def make_sky():
+    im = img(480, 270)
+    stops = [(0, (18, 24, 52)), (70, (34, 48, 92)), (140, (92, 62, 104)),
+             (195, (204, 110, 88)), (270, (240, 160, 92))]
+    for y in range(270):
+        seg_i = 0
+        while seg_i < len(stops) - 2 and y > stops[seg_i + 1][0]:
+            seg_i += 1
+        y0, c0 = stops[seg_i]
+        y1, c1 = stops[seg_i + 1]
+        t = (y - y0) / max(1, y1 - y0)
+        c = lerp(c0, c1, t)
+        R(im, 0, y, 480, 1, c + (255,))
+    # dithered band edges
+    rnd = random.Random(7)
+    for y in range(0, 270, 3):
+        for x in range(rnd.randrange(0, 3), 480, 6):
+            PX(im, x, y, lerp(im.getpixel((x, y))[:3], (255, 255, 255), 0.05) + (255,))
+    # sun
+    sun = img(90, 90)
+    d = ImageDraw.Draw(sun)
+    for r, c in ((34, (255, 150, 100, 255)), (28, (255, 190, 110, 255)),
+                 (21, (255, 226, 150, 255)), (15, (255, 246, 210, 255))):
+        d.ellipse([45 - r, 45 - r, 45 + r, 45 + r], fill=c)
+    im.alpha_composite(sun, (330, 88))
+    # clouds
+    for y, x0, w in ((58, 40, 90), (84, 210, 130), (112, 300, 70), (44, 360, 60)):
+        R(im, x0, y, w, 3, (52, 42, 74, 255))
+        R(im, x0 + 8, y - 3, w - 20, 3, (64, 50, 84, 255))
+        R(im, x0 + 16, y + 3, w - 34, 2, (44, 36, 66, 255))
+    save(im, "bg_sky.png")
+
+
+def make_far():
+    im = img(2000, 270)
+    base = (34, 42, 74, 255)
+    edge = (46, 56, 94, 255)
+    R(im, 0, 210, 2000, 60, base)
+    rnd = random.Random(3)
+    x = -20
+    while x < 2000:
+        w = rnd.randint(70, 150)
+        h = rnd.randint(40, 100)
+        pts = [(x, 214), (x + w // 2, 214 - h), (x + w, 214)]
+        ImageDraw.Draw(im).polygon(pts, fill=base)
+        ImageDraw.Draw(im).line([(x, 214), (x + w // 2, 214 - h)], fill=edge)
+        x += w + rnd.randint(20, 60)
+    for i in range(14):
+        x = rnd.randint(0, 1950)
+        w = rnd.randint(16, 42)
+        h = rnd.randint(40, 110)
+        R(im, x, 210 - h, w, h + 20, base)
+        R(im, x, 210 - h, w, 2, edge)
+        if rnd.random() < 0.6:
+            R(im, x + w // 2, 210 - h - 8, 1, 8, base)
+        for wy in range(210 - h + 8, 206, 12):
+            for wx in range(x + 4, x + w - 4, 8):
+                if rnd.random() < 0.25:
+                    PX(im, wx, wy, (206, 128, 68, 255))
+    save(im, "bg_far.png")
+
+
+def make_mid():
+    im = img(2000, 270)
+    dark = (20, 40, 40, 255)
+    mid = (28, 56, 48, 255)
+    light = (44, 82, 64, 255)
+    R(im, 0, 218, 2000, 52, dark)
+    rnd = random.Random(11)
+    for i in range(60):
+        x = rnd.randint(-20, 2000)
+        y = rnd.randint(150, 210)
+        r = rnd.randint(14, 44)
+        ImageDraw.Draw(im).ellipse([x - r, y - r // 2, x + r, y + r // 2], fill=mid)
+        ImageDraw.Draw(im).arc([x - r, y - r // 2, x + r, y + r // 2], 200, 340, fill=light)
+    for i in range(26):
+        x = rnd.randint(0, 1980)
+        R(im, x, 190, 4, 40, dark)
+        ImageDraw.Draw(im).ellipse([x - 18, 150, x + 22, 190], fill=mid)
+        ImageDraw.Draw(im).arc([x - 18, 150, x + 22, 190], 190, 330, fill=light)
+    for i in range(10):
+        x = rnd.randint(0, 1960)
+        R(im, x, 120, 10, 110, (30, 48, 50, 255))
+        R(im, x, 118, 14, 6, (24, 40, 42, 255))
+    # hanging vines
+    for i in range(60):
+        x = rnd.randint(0, 2000)
+        y = rnd.randint(140, 190)
+        h = rnd.randint(6, 22)
+        R(im, x, y, 1, h, (36, 66, 52, 255))
+    save(im, "bg_mid.png")
+
+
+# ---------------------------------------------------------------- effects
+
+def make_effects():
+    im = img(14, 12)
+    cx, cy = 4, 6
+    for r, c in ((7, C["FIRE_R"]), (5, C["FIRE_O"]), (3, C["FIRE_Y"]), (1, C["WHITE"])):
+        ImageDraw.Draw(im).ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)
+    for dx, dy in ((11, 1), (12, 6), (10, 10), (-1, 0), (0, 11)):
+        PX(im, dx, dy, C["FIRE_O"])
+    save(im, "fx_flash.png")
+
+    sizes = [7, 12, 16, 15, 12]
+    for f in range(5):
+        rnd = random.Random(140 + f)
+        im = img(44, 44)
+        cx = cy = 22
+        base = sizes[f]
+        if f < 4:
+            layers = [(C["FIRE_D"], 1.0, 9), (C["FIRE_R"], 0.74, 8),
+                      (C["FIRE_O"], 0.5, 7), (C["FIRE_Y"], 0.28, 5)]
+            if f >= 2:
+                layers = layers[:2]
+            for color, scale, count in layers:
+                for i in range(count):
+                    ang = rnd.random() * math.tau
+                    dist = rnd.random() * base * 0.55
+                    r = base * scale * (0.45 + rnd.random() * 0.6)
+                    x = cx + math.cos(ang) * dist
+                    y = cy + math.sin(ang) * dist * 0.85
+                    ImageDraw.Draw(im).ellipse([x - r, y - r * 0.9, x + r, y + r * 0.9], fill=color)
+            if f < 2:
+                R(im, cx - 4, cy - 4, 8, 8, C["FIRE_Y"])
+                R(im, cx - 2, cy - 2, 4, 4, C["WHITE"])
+        if f >= 2:
+            for i in range(10 + f * 4):
+                ang = rnd.random() * math.tau
+                dist = base * (0.8 + rnd.random() * 0.7)
+                r = 2 + rnd.random() * (4 + f)
+                x = cx + math.cos(ang) * dist
+                y = cy + math.sin(ang) * dist * 0.8
+                ImageDraw.Draw(im).ellipse(
+                    [x - r, y - r, x + r, y + r],
+                    fill=C["SMOKE_DARK"] if f == 4 else C["SMOKE"])
+        for i in range(8):
+            ang = rnd.random() * math.tau
+            dist = base + rnd.randint(4, 12)
+            x = cx + math.cos(ang) * dist
+            y = cy + math.sin(ang) * dist
+            PX(im, x, y, C["FIRE_O"] if f < 3 else C["FIRE_R"])
+        save(im, "fx_explosion%d.png" % f)
+
+    im = img(9, 3)
+    R(im, 0, 1, 6, 1, C["FIRE_O"])
+    R(im, 4, 0, 4, 3, C["FIRE_Y"])
+    PX(im, 8, 1, C["WHITE"])
+    save(im, "fx_bullet.png")
+
+    im = img(7, 5)
+    R(im, 1, 1, 5, 3, C["RED_DARK"])
+    R(im, 2, 1, 3, 2, C["RED"])
+    PX(im, 3, 1, C["WHITE"])
+    save(im, "fx_ebullet.png")
+
+    im = img(16, 7)
+    R(im, 4, 1, 10, 5, C["STEEL"])
+    R(im, 4, 1, 10, 1, C["STEEL_LIGHT"])
+    R(im, 2, 2, 4, 3, C["RED"])
+    PX(im, 2, 2, C["RED_LIGHT"])
+    R(im, 14, 2, 2, 3, C["STEEL_DARK"])
+    R(im, 0, 2, 3, 3, C["FIRE_O"])
+    PX(im, 0, 1, C["FIRE_Y"])
+    save(im, "fx_missile.png")
+
+    im = img(3, 3)
+    R(im, 0, 0, 3, 3, C["GOLD"])
+    PX(im, 0, 0, C["FIRE_Y"])
+    save(im, "fx_shell.png")
+
+    im = img(12, 8)
+    for x, y, s in ((0, 3, 4), (3, 1, 5), (7, 2, 4), (5, 5, 4)):
+        ImageDraw.Draw(im).ellipse([x, y, x + s, y + s], fill=C["SMOKE"])
+    save(im, "fx_dust.png")
+
+    im = img(48, 20)
+    d = ImageDraw.Draw(im)
+    for r, c in ((20, C["FIRE_R"]), (16, C["FIRE_O"]), (11, C["FIRE_Y"])):
+        d.arc([24 - r, 10 - r, 24 + r, 10 + r], 190, 350, fill=c, width=3)
+    save(im, "fx_shockwave.png")
+
+    im = img(4, 4)
+    R(im, 1, 0, 2, 4, C["FIRE_Y"])
+    R(im, 0, 1, 4, 2, C["FIRE_Y"])
+    PX(im, 1, 1, C["WHITE"])
+    save(im, "fx_spark.png")
+
+    save(star(12, C["RED"], C["OUTLINE"]), "hud_hp.png")
+
+    im = img(10, 10)
+    R(im, 3, 1, 4, 6, C["GOLD"])
+    R(im, 3, 1, 2, 2, C["FIRE_Y"])
+    R(im, 3, 7, 4, 2, C["GOLD_DARK"])
+    save(im, "hud_ammo.png")
+
+    im = img(8, 8)
+    for y in range(8):
+        w = 3 + y if y < 4 else 3 + (7 - y)
+        R(im, 1, y, w, 1, C["GOLD"])
+    save(im, "cursor.png")
+
+
+# ---------------------------------------------------------------- previews
+
+def previews():
+    sheet = img(900, 760)
+    R(sheet, 0, 0, 900, 760, (28, 28, 38, 255))
+    x, y = 10, 10
+    for i, frame in enumerate(("idle", "run0", "run1", "run2", "run3", "jump", "shoot", "aimup")):
+        im = Image.open(os.path.join(ASSETS, "player_%s.png" % frame))
+        sheet.alpha_composite(im.resize((im.width * 3, im.height * 3), Image.NEAREST),
+                              (x + (i % 8) * 130, y))
+    x, y = 10, 180
+    for i, name in enumerate(("grunt_walk0", "grunt_walk1", "grunt_shoot", "turret", "drone")):
+        im = Image.open(os.path.join(ASSETS, name + ".png"))
+        sheet.alpha_composite(im.resize((im.width * 3, im.height * 3), Image.NEAREST),
+                              (x + (i % 5) * 150, y))
+    boss = Image.open(os.path.join(ASSETS, "boss.png"))
+    sheet.alpha_composite(boss.resize((boss.width * 2, boss.height * 2), Image.NEAREST), (10, 330))
+    tx, ty = 360, 340
+    for i, name in enumerate(("tile_grass", "tile_dirt", "tile_metal", "tile_crate",
+                              "tile_concrete", "tile_hazard", "tile_pipe")):
+        im = Image.open(os.path.join(ASSETS, name + ".png"))
+        sheet.alpha_composite(im.resize((64, 64), Image.NEAREST), (tx + (i % 4) * 72, ty + (i // 4) * 72))
+    for i, name in enumerate(("fx_explosion0", "fx_explosion2", "fx_explosion4", "fx_flash",
+                              "fx_shockwave", "deco_barrel", "deco_sandbag", "logo")):
+        im = Image.open(os.path.join(ASSETS, name + ".png"))
+        sc = 2 if name != "logo" else 1
+        sheet.alpha_composite(im.resize((im.width * sc, im.height * sc), Image.NEAREST),
+                              (10 + i * 110, 620))
+    sheet.save(os.path.join(SCREENS, "preview_sprites.png"))
+
+    bg = Image.open(os.path.join(ASSETS, "bg_sky.png")).copy()
+    for name, yy in (("bg_far", 0), ("bg_mid", 0)):
+        bg.alpha_composite(Image.open(os.path.join(ASSETS, name + ".png")).crop((0, 0, 480, 270)), (0, yy))
+    bg.save(os.path.join(SCREENS, "preview_scene.png"))
+
+
+def main():
+    os.makedirs(ASSETS, exist_ok=True)
+    os.makedirs(SCREENS, exist_ok=True)
+    make_font()
+    make_logo()
+    make_player()
+    make_grunt()
+    make_turret()
+    make_drone()
+    make_boss()
+    make_tiles()
+    make_sky()
+    make_far()
+    make_mid()
+    make_effects()
+    previews()
+    print("assets written:", len(os.listdir(ASSETS)))
+
+
+if __name__ == "__main__":
+    main()

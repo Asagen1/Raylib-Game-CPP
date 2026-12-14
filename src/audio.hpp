@@ -1,0 +1,18 @@
+#pragma once
+#include "raylib.h"
+
+struct Settings;
+
+struct Audio {
+    bool ready = false;
+    Sound shoot{}, enemyShoot{}, explosion{}, explosionBig{}, jump{}, land{}, hit{}, enemyHit{};
+    Sound uiMove{}, uiSelect{}, stomp{}, hurt{}, missile{}, clearSfx{}, laser{}, checkpoint{};
+    Music music{};
+    float sfxVol = 1, musicVol = 1;
+
+    void Load(const Settings& s);
+    void Unload();
+    void Apply(const Settings& s);
+    void Play(Sound s, float pitch = 1.0f, float volume = 1.0f);
+    void Update();
+};

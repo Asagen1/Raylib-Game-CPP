@@ -1,0 +1,5 @@
+build/
+vendor/
+screens/
+settings.cfg
+*.zip

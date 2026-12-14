@@ -1,0 +1,95 @@
+#include "audio.hpp"
+#include "game.hpp"
+#include <algorithm>
+#include <cmath>
+
+static Sound LoadSfx(const char* name, bool& ok)
+{
+    Sound s = LoadSound(TextFormat("assets/audio/%s.wav", name));
+    if (s.frameCount == 0) {
+        TraceLog(LOG_WARNING, "IRON TIDE: missing sound %s.wav", name);
+        ok = false;
+    }
+    return s;
+}
+
+void Audio::Load(const Settings& s)
+{
+    if (!IsAudioDeviceReady()) InitAudioDevice();
+    ready = IsAudioDeviceReady();
+    if (!ready) return;
+
+    bool ok = true;
+    shoot = LoadSfx("shoot", ok);
+    enemyShoot = LoadSfx("enemy_shoot", ok);
+    explosion = LoadSfx("explosion", ok);
+    explosionBig = LoadSfx("explosion_big", ok);
+    jump = LoadSfx("jump", ok);
+    land = LoadSfx("land", ok);
+    hit = LoadSfx("hit", ok);
+    enemyHit = LoadSfx("enemy_hit", ok);
+    uiMove = LoadSfx("ui_move", ok);
+    uiSelect = LoadSfx("ui_select", ok);
+    stomp = LoadSfx("stomp", ok);
+    hurt = LoadSfx("hurt", ok);
+    missile = LoadSfx("missile", ok);
+    clearSfx = LoadSfx("clear", ok);
+    laser = LoadSfx("laser", ok);
+    checkpoint = LoadSfx("checkpoint", ok);
+
+    music = LoadMusicStream("assets/audio/battle_loop.ogg");
+    if (music.frameCount == 0) {
+        TraceLog(LOG_WARNING, "IRON TIDE: missing battle_loop.ogg");
+    } else {
+        music.looping = true;
+        PlayMusicStream(music);
+    }
+    Apply(s);
+    if (!ok) TraceLog(LOG_WARNING, "IRON TIDE: some sounds failed to load; running with the rest");
+}
+
+void Audio::Unload()
+{
+    if (!ready) return;
+    StopMusicStream(music);
+    UnloadMusicStream(music);
+    UnloadSound(shoot);
+    UnloadSound(enemyShoot);
+    UnloadSound(explosion);
+    UnloadSound(explosionBig);
+    UnloadSound(jump);
+    UnloadSound(land);
+    UnloadSound(hit);
+    UnloadSound(enemyHit);
+    UnloadSound(uiMove);
+    UnloadSound(uiSelect);
+    UnloadSound(stomp);
+    UnloadSound(hurt);
+    UnloadSound(missile);
+    UnloadSound(clearSfx);
+    UnloadSound(laser);
+    UnloadSound(checkpoint);
+    CloseAudioDevice();
+    ready = false;
+}
+
+void Audio::Apply(const Settings& s)
+{
+    float master = std::clamp(s.master, 0, 10) / 10.0f;
+    sfxVol = master * (std::clamp(s.sfx, 0, 10) / 10.0f);
+    musicVol = master * (std::clamp(s.music, 0, 10) / 10.0f);
+    if (ready && music.frameCount > 0) SetMusicVolume(music, musicVol);
+}
+
+void Audio::Play(Sound s, float pitch, float volume)
+{
+    if (!ready || s.frameCount == 0 || sfxVol <= 0.001f) return;
+    SetSoundPitch(s, pitch);
+    SetSoundVolume(s, volume * sfxVol);
+    PlaySound(s);
+}
+
+void Audio::Update()
+{
+    if (ready && music.frameCount > 0) UpdateMusicStream(music);
+}
