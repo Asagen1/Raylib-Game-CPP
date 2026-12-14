@@ -4,3 +4,4 @@ screens/
 settings.cfg
 *.zip
 __pycache__/
+tools/
