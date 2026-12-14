@@ -87,53 +87,75 @@ static void SetupShot(Game& g, const std::string& name)
         g.settingsReturn = Scene::Menu;
         g.settingsIndex = 1;
         for (int i = 0; i < 10; i++) g.Update(1.0f / 60.0f, Input{});
+    } else if (name == "controls") {
+        g.scene = Scene::Controls;
+        g.controlsReturn = Scene::Menu;
+        for (int i = 0; i < 10; i++) g.Update(1.0f / 60.0f, Input{});
     } else if (name == "play" || name == "pause" || name == "mid" || name == "pit") {
         g.StartGame();
         g.player.invuln = 0;
         if (name == "mid") {
-            g.player.pos = {1700, 224};
-            g.camX = 1508;
+            g.bossDefeated = (int)g.level.bossTriggers.size();
+            g.player.pos = {2100, 224};
+            g.camX = 1908;
         } else if (name == "pit") {
-            g.player.pos = {900, 224};
-            g.camX = 708;
+            g.player.pos = {780, 224};
+            g.camX = 588;
         } else {
-            g.player.pos = {600, 224};
-            g.camX = 408;
+            g.player.pos = {470, 224};
+            g.camX = 278;
         }
         for (int i = 0; i < 30; i++) g.Update(1.0f / 60.0f, Input{});
+        g.player.hp = g.player.maxHp;
+        g.player.invuln = 0;
         if (name == "play") {
-            g.SpawnBullet({626, 200}, {520, 0}, 10, BulletKind::Player, true);
-            g.SpawnBoom({626, 200}, 0.4f, true);
+            g.SpawnBullet({496, 200}, {520, 0}, 10, BulletKind::Player, true);
+            g.SpawnBoom({496, 200}, 0.4f, true);
             g.player.shootCd = 0.1f;
         }
         if (name == "pause") {
             g.scene = Scene::Pause;
             g.menuIndex = 0;
         }
-    } else if (name == "boss") {
+    } else if (name == "gunship" || name == "tank" || name == "walker" || name == "boss") {
         g.StartGame();
+        float arena = name == "gunship" ? 1440.0f
+                    : name == "tank" ? 2880.0f
+                    : name == "walker" ? 4320.0f : 5760.0f;
+        BossType type = name == "gunship" ? BossType::Gunship
+                      : name == "tank" ? BossType::Tank
+                      : name == "walker" ? BossType::Walker : BossType::Mammoth;
         g.bossFight = true;
-        g.boss.active = true;
-        g.boss.pos = {2760, 224};
-        g.boss.hp = 330;
+        g.arenaStart = arena;
+        Vector2 bp = {arena + 272, type == BossType::Gunship ? 150.0f : 224.0f};
+        g.boss.Reset(type, bp, arena);
+        g.boss.hp = g.boss.maxHp * 0.55f;
         g.boss.phase = 2;
-        g.boss.state = BossState::Laser;
-        g.boss.timer = 0.6f;
-        g.player.pos = {2480, 224};
+        g.player.pos = {arena + 80, 224};
         g.player.invuln = 0;
-        g.fade = 0;
         g.player.facingRight = true;
-        g.camX = 2400;
-        g.SpawnBullet({2570, 214}, {340, 0}, 10, BulletKind::Player, true);
-        g.SpawnBoom({2650, 150}, 0.9f);
-        g.SpawnBoom({2700, 200}, 0.7f);
-        g.SpawnBurst({2620, 180}, {255, 200, 120, 255}, 16, 150, 120);
-    } else if (name == "clear") {
+        g.fade = 0;
+        g.camX = arena;
+        if (type == BossType::Mammoth || type == BossType::Walker) {
+            g.boss.state = BossState::Laser;
+            g.boss.timer = 0.6f;
+        } else if (type == BossType::Tank) {
+            g.boss.state = BossState::StompWind;
+            g.boss.timer = 0.4f;
+        } else {
+            g.boss.state = BossState::Burst;
+            g.boss.fired = 1;
+            g.boss.timer = 0.1f;
+        }
+        g.SpawnBullet({arena + 95, 214}, {340, 0}, 10, BulletKind::Player, true);
+        g.SpawnBoom({arena + 150, 160}, 0.9f);
+        g.SpawnBurst({arena + 100, 180}, {255, 200, 120, 255}, 16, 150, 120);
+    } else if (name == "clear" || name == "congrats") {
         g.StartGame();
         g.scene = Scene::Clear;
-        g.camX = 2400;
-        g.clearTimer = 1.4f;
-        for (int i = 0; i < 50; i++) g.Update(1.0f / 60.0f, Input{});
+        g.camX = 5760;
+        g.fade = 0;
+        g.clearTimer = name == "clear" ? 3.2f : 1.2f;
     }
 }
 
@@ -147,8 +169,7 @@ static int RunSmoke(Game& g)
         in.shootPressed = true;
         in.jump = (frame % 50) < 22;
         in.jumpPressed = (frame % 50) == 0;
-        if (frame == 620) g.player.pos = {2360, 224};
-        if (frame == 700) g.player.pos = {2440, 224};
+        if (frame == 620) g.player.pos = {1448, 224};
         g.Update(1.0f / 60.0f, in);
         if (frame % 300 == 0)
             TraceLog(LOG_INFO, "smoke %d scene=%d hp=%d boss=%.0f", frame, (int)g.scene,
@@ -156,22 +177,42 @@ static int RunSmoke(Game& g)
     }
     TraceLog(LOG_INFO, "smoke complete");
 
-    // deterministic boss death -> clear -> menu flow
+    // campaign: trigger and kill all four bosses, then test the end screen
     g.StartGame();
-    g.player.pos = {2500, 224};
-    g.bossFight = true;
-    g.boss.Reset({2760, 224});
-    g.boss.hp = 1;
-    g.SpawnBullet({2760, 140}, {0, 0}, 10, BulletKind::Player, true);
-    int lastScene = (int)g.scene;
-    for (int i = 0; i < 700; i++) {
+    g.player.invuln = 999;
+    for (int i = 0; i < 4; i++) {
+        g.player.pos = {g.level.bossTriggers[i].x + 30, 224};
         g.Update(1.0f / 60.0f, Input{});
-        if ((int)g.scene != lastScene) {
-            TraceLog(LOG_INFO, "flow: scene %d -> %d at frame %d", lastScene, (int)g.scene, i);
-            lastScene = (int)g.scene;
-        }
+        if (!g.bossFight) TraceLog(LOG_WARNING, "campaign: boss %d did not trigger", i);
+        g.boss.hp = 1;
+        g.SpawnBullet({g.boss.pos.x, g.boss.pos.y - 60}, {0, 0}, 10, BulletKind::Player, true);
+        int guard = 0;
+        while (g.bossDefeated == i && guard++ < 400) g.Update(1.0f / 60.0f, Input{});
+        TraceLog(LOG_INFO, "campaign: boss %d defeated=%d scene=%d frames=%d", i,
+                 g.bossDefeated, (int)g.scene, guard);
     }
-    TraceLog(LOG_INFO, "flow end scene=%d", (int)g.scene);
+    for (int i = 0; i < 300; i++) g.Update(1.0f / 60.0f, Input{});
+    Input press;
+    press.confirmPressed = true;
+    g.Update(1.0f / 60.0f, press);
+    TraceLog(LOG_INFO, "campaign end scene=%d", (int)g.scene);
+
+    // enemy activation + persistence across a death
+    g.StartGame();
+    bool activeAtStart = false;
+    for (auto& e : g.enemies) activeAtStart = activeAtStart || e.active;
+    int killedId = g.enemies.empty() ? -1 : g.enemies[0].id;
+    if (!g.enemies.empty()) {
+        g.enemies[0].active = true;
+        g.SpawnBullet({g.enemies[0].pos.x, g.enemies[0].pos.y - 20}, {0, 0}, 999,
+                      BulletKind::Player, true);
+        g.Update(1.0f / 60.0f, Input{});
+    }
+    g.Respawn();
+    bool stillThere = false;
+    for (auto& e : g.enemies) stillThere = stillThere || e.id == killedId;
+    TraceLog(LOG_INFO, "enemy check: activeAtStart=%d killedId=%d respawned=%d",
+             activeAtStart, killedId, stillThere);
     return 0;
 }
 

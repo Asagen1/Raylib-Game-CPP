@@ -541,7 +541,187 @@ def make_boss():
     for y in (34, 46, 58):
         rivet(im, 143, y)
     im = outline(im)
-    save(im, "boss.png")
+    save(im, "boss_mammoth.png")
+
+
+def make_gunship():
+    im = img(160, 96)
+    # tail boom and fin
+    R(im, 106, 32, 38, 10, C["STEEL_DARKER"])
+    R(im, 106, 32, 38, 2, C["STEEL_DARK"])
+    plate(im, 138, 14, 16, 26, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 2)
+    R(im, 146, 4, 2, 12, C["STEEL_DARKER"])
+    R(im, 142, 3, 10, 2, C["STEEL"])
+    PX(im, 143, 3, C["STEEL_LIGHT"])
+    for x in range(110, 138, 7):
+        R(im, x, 34, 4, 2, C["YELLOW"])
+
+    # main fuselage
+    plate(im, 20, 22, 94, 38, C["OLIVE"], C["OLIVE_LIGHT"], C["OLIVE_DARK"], 3)
+    plate(im, 8, 30, 24, 24, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 3)
+    R(im, 30, 26, 60, 2, C["OLIVE_LIGHT"])
+
+    # cockpit
+    R(im, 18, 29, 32, 17, C["STEEL_DARKER"])
+    R(im, 20, 31, 28, 13, (28, 24, 30, 255))
+    R(im, 22, 34, 22, 4, C["RED_DARK"])
+    R(im, 23, 34, 18, 2, C["RED"])
+    R(im, 24, 34, 8, 1, C["RED_LIGHT"])
+    R(im, 20, 40, 28, 2, C["STEEL_DARK"])
+
+    # rotor
+    R(im, 62, 8, 5, 15, C["STEEL_DARKER"])
+    R(im, 16, 4, 124, 3, C["STEEL_LIGHT"])
+    R(im, 16, 7, 124, 1, C["STEEL_DARK"])
+    R(im, 58, 3, 14, 4, C["STEEL_DARK"])
+    PX(im, 64, 3, C["STEEL_LIGHT"])
+
+    # side missile pods
+    plate(im, 46, 54, 40, 18, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 3)
+    for x in (50, 60, 70):
+        R(im, x, 59, 10, 5, C["STEEL_DARKER"])
+        R(im, x + 1, 60, 8, 3, C["BLACK"])
+        R(im, x + 1, 60, 3, 2, C["RED_DARK"])
+        PX(im, x + 2, 60, C["RED"])
+
+    # chin gun
+    R(im, 4, 60, 28, 6, C["STEEL_DARKER"])
+    R(im, 0, 61, 6, 4, C["STEEL_DARK"])
+    R(im, 8, 62, 16, 1, C["STEEL"])
+    R(im, 0, 61, 2, 4, C["BLACK"])
+
+    # skids
+    R(im, 34, 82, 64, 4, C["STEEL_DARKER"])
+    R(im, 34, 82, 64, 1, C["STEEL"])
+    R(im, 40, 74, 3, 8, C["STEEL_DARK"])
+    R(im, 88, 74, 3, 8, C["STEEL_DARK"])
+
+    for x in (52, 66, 80, 94):
+        rivet(im, x, 26)
+        rivet(im, x, 50)
+    im = outline(im)
+    save(im, "boss_gunship.png")
+
+
+def make_tank():
+    im = img(150, 96)
+
+    # treads
+    R(im, 6, 68, 138, 24, C["STEEL_DARKER"])
+    R(im, 8, 70, 134, 4, C["STEEL_DARK"])
+    for x in range(10, 140, 8):
+        R(im, x, 86, 5, 4, C["STEEL_DARK"])
+    for x in range(14, 134, 16):
+        ImageDraw.Draw(im).ellipse([x, 74, x + 12, 88], fill=C["STEEL_DARK"])
+        ImageDraw.Draw(im).ellipse([x + 2, 76, x + 10, 86], fill=C["STEEL"])
+        PX(im, x + 5, 78, C["STEEL_LIGHT"])
+        PX(im, x + 6, 79, C["STEEL_DARK"])
+
+    # hull
+    plate(im, 14, 44, 122, 28, C["OLIVE"], C["OLIVE_LIGHT"], C["OLIVE_DARK"], 3)
+    plate(im, 8, 50, 22, 18, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 2)
+    R(im, 22, 46, 100, 2, C["OLIVE_LIGHT"])
+    for x in range(24, 128, 14):
+        rivet(im, x, 48)
+        rivet(im, x, 66)
+
+    # turret
+    plate(im, 48, 24, 66, 26, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 3)
+    plate(im, 52, 26, 58, 10, C["OLIVE"], C["OLIVE_LIGHT"], C["OLIVE_DARK"], 2)
+    R(im, 78, 20, 16, 8, C["STEEL_DARK"])
+    R(im, 80, 21, 12, 4, C["STEEL"])
+    PX(im, 84, 22, C["STEEL_LIGHT"])
+    R(im, 96, 30, 9, 5, C["RED_DARK"])
+    R(im, 97, 31, 7, 3, C["RED"])
+    PX(im, 98, 31, C["RED_LIGHT"])
+
+    # cannon
+    R(im, 0, 34, 56, 10, C["STEEL_DARKER"])
+    R(im, 0, 32, 8, 14, C["STEEL_DARK"])
+    R(im, 0, 34, 3, 3, C["BLACK"])
+    R(im, 0, 41, 3, 3, C["BLACK"])
+    R(im, 12, 34, 3, 10, C["STEEL_DARK"])
+    R(im, 28, 34, 3, 10, C["STEEL_DARK"])
+    R(im, 6, 35, 42, 2, C["STEEL"])
+    R(im, 50, 28, 8, 18, C["STEEL_DARK"])
+
+    # AA gun on top
+    R(im, 112, 16, 20, 4, C["STEEL_DARKER"])
+    R(im, 116, 10, 3, 8, C["STEEL_DARK"])
+    R(im, 124, 10, 3, 8, C["STEEL_DARK"])
+    R(im, 110, 20, 6, 8, C["STEEL_DARK"])
+
+    # antenna and front hazard
+    R(im, 120, 4, 2, 14, C["STEEL_DARK"])
+    PX(im, 120, 3, C["RED"])
+    for x in range(16, 34, 6):
+        R(im, x, 60, 4, 4, C["YELLOW"])
+
+    im = outline(im)
+    save(im, "boss_tank.png")
+
+
+def make_walker():
+    im = img(150, 130)
+
+    # rear leg
+    seg(im, 98, 80, 118, 102, 12, C["STEEL_DARK"])
+    seg(im, 118, 102, 106, 122, 10, C["STEEL_DARKER"])
+    plate(im, 108, 94, 16, 16, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 2)
+    plate(im, 94, 120, 28, 8, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 2)
+    seg(im, 102, 82, 117, 98, 3, C["STEEL"])
+
+    # front leg
+    seg(im, 50, 80, 30, 104, 12, C["STEEL"])
+    seg(im, 30, 104, 42, 122, 10, C["STEEL_DARK"])
+    plate(im, 24, 96, 16, 16, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 2)
+    plate(im, 30, 120, 28, 8, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 2)
+    seg(im, 52, 82, 32, 100, 3, C["STEEL_LIGHT"])
+    for x in (34, 44):
+        R(im, x, 122, 4, 4, C["HAZARD"])
+
+    # body
+    plate(im, 36, 28, 80, 54, C["STEEL"], C["STEEL_LIGHT"], C["STEEL_DARK"], 4)
+    plate(im, 40, 30, 72, 18, C["OLIVE"], C["OLIVE_LIGHT"], C["OLIVE_DARK"], 3)
+    R(im, 46, 34, 60, 2, C["OLIVE_LIGHT"])
+    R(im, 42, 56, 16, 8, C["STEEL_DARKER"])
+    R(im, 94, 56, 16, 8, C["STEEL_DARKER"])
+    for x in range(48, 112, 12):
+        rivet(im, x, 32)
+        rivet(im, x, 70)
+
+    # cockpit eye
+    R(im, 54, 38, 22, 14, C["STEEL_DARKER"])
+    R(im, 56, 40, 18, 10, (26, 22, 28, 255))
+    R(im, 58, 43, 14, 3, C["RED_DARK"])
+    R(im, 59, 43, 10, 2, C["RED"])
+    R(im, 60, 43, 5, 1, C["RED_LIGHT"])
+
+    # main cannon
+    R(im, 0, 42, 58, 12, C["STEEL_DARKER"])
+    R(im, 0, 40, 8, 16, C["STEEL_DARK"])
+    R(im, 0, 44, 3, 3, C["BLACK"])
+    R(im, 0, 51, 3, 3, C["BLACK"])
+    R(im, 14, 42, 3, 12, C["STEEL_DARK"])
+    R(im, 30, 42, 3, 12, C["STEEL_DARK"])
+    R(im, 8, 44, 44, 2, C["STEEL"])
+    R(im, 48, 36, 10, 22, C["STEEL_DARK"])
+
+    # missile pod
+    plate(im, 78, 12, 34, 22, C["STEEL_DARK"], C["STEEL"], C["STEEL_DARKER"], 3)
+    for x in (82, 90, 98):
+        R(im, x, 17, 8, 10, C["STEEL_DARKER"])
+        R(im, x + 1, 18, 6, 8, C["BLACK"])
+        R(im, x + 1, 18, 3, 3, C["RED_DARK"])
+    # antenna
+    R(im, 114, 4, 2, 16, C["STEEL_DARK"])
+    PX(im, 114, 3, C["RED"])
+    # hydraulic hoses
+    R(im, 42, 82, 6, 10, C["STEEL_DARKER"])
+    R(im, 96, 82, 6, 10, C["STEEL_DARKER"])
+
+    im = outline(im)
+    save(im, "boss_walker.png")
 
 
 # ---------------------------------------------------------------- tiles
@@ -663,6 +843,27 @@ def lerp(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
+def pixel_blob(im, cx, cy, rx, ry, base, light, rnd, density=0.82):
+    for y in range(cy - ry, cy + ry, 2):
+        t = (y - cy) / max(1, ry)
+        w = int(rx * math.sqrt(max(0.0, 1.0 - t * t)))
+        for x in range(cx - w, cx + w, 2):
+            if rnd.random() < density:
+                R(im, x, y, 2, 2, base)
+                if rnd.random() < 0.18:
+                    R(im, x, y, 2, 2, light)
+
+
+def step_line(im, pts, color, w=2):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        steps = int(max(abs(x1 - x0), abs(y1 - y0))) // 2 + 1
+        for i in range(steps):
+            t = i / max(1, steps - 1)
+            x = int((x0 + (x1 - x0) * t) // 2 * 2)
+            y = int((y0 + (y1 - y0) * t) // 2 * 2)
+            R(im, x, y, w, 2, color)
+
+
 def make_sky():
     im = img(480, 270)
     stops = [(0, (18, 24, 52)), (70, (34, 48, 92)), (140, (92, 62, 104)),
@@ -673,86 +874,219 @@ def make_sky():
             seg_i += 1
         y0, c0 = stops[seg_i]
         y1, c1 = stops[seg_i + 1]
-        t = (y - y0) / max(1, y1 - y0)
-        c = lerp(c0, c1, t)
+        c = lerp(c0, c1, (y - y0) / max(1, y1 - y0))
         R(im, 0, y, 480, 1, c + (255,))
-    # dithered band edges
-    rnd = random.Random(7)
-    for y in range(0, 270, 3):
-        for x in range(rnd.randrange(0, 3), 480, 6):
-            PX(im, x, y, lerp(im.getpixel((x, y))[:3], (255, 255, 255), 0.05) + (255,))
-    # sun
-    sun = img(90, 90)
+
+    # hard two-pixel dithering at the colour bands
+    for y in range(270):
+        for by, bc in stops:
+            if 0 < by < 270 and abs(y - by) <= 5:
+                for x in range((y // 2) % 2, 480, 2):
+                    PX(im, x, y, bc + (255,))
+
+    # pixel clouds: flat bottoms, stepped tops
+    def cloud(x, y, w):
+        R(im, x, y + 6, w, 3, (42, 34, 62, 255))
+        R(im, x + 4, y + 3, w - 8, 5, (54, 44, 76, 255))
+        R(im, x + 12, y, w - 26, 4, (70, 56, 90, 255))
+        R(im, x + 20, y - 2, w - 44, 3, (84, 68, 104, 255))
+        R(im, x + 2, y + 9, w - 4, 2, (34, 28, 52, 255))
+        for i in range(x + 10, x + w - 10, 9):
+            PX(im, i, y + 2, (62, 50, 84, 255))
+            PX(im, i + 3, y + 7, (50, 40, 70, 255))
+
+    cloud(28, 96, 92)
+    cloud(196, 84, 126)
+    cloud(330, 118, 76)
+    cloud(404, 92, 54)
+    cloud(112, 132, 58)
+
+    # sun with a dithered retro rim
+    sun = img(84, 84)
     d = ImageDraw.Draw(sun)
-    for r, c in ((34, (255, 150, 100, 255)), (28, (255, 190, 110, 255)),
-                 (21, (255, 226, 150, 255)), (15, (255, 246, 210, 255))):
-        d.ellipse([45 - r, 45 - r, 45 + r, 45 + r], fill=c)
-    im.alpha_composite(sun, (330, 88))
-    # clouds
-    for y, x0, w in ((58, 40, 90), (84, 210, 130), (112, 300, 70), (44, 360, 60)):
-        R(im, x0, y, w, 3, (52, 42, 74, 255))
-        R(im, x0 + 8, y - 3, w - 20, 3, (64, 50, 84, 255))
-        R(im, x0 + 16, y + 3, w - 34, 2, (44, 36, 66, 255))
+    for r, c in ((32, (255, 150, 100, 255)), (26, (255, 190, 110, 255)),
+                 (19, (255, 226, 150, 255)), (12, (255, 246, 210, 255))):
+        d.ellipse([42 - r, 42 - r, 42 + r, 42 + r], fill=c)
+    for i in range(0, 360, 3):
+        a = i * math.pi / 180
+        x = int(42 + math.cos(a) * 30)
+        y = int(42 + math.sin(a) * 30)
+        if (i // 3) % 2 == 0:
+            PX(sun, x, y, (255, 190, 110, 255))
+    im.alpha_composite(sun, (326, 90))
+
+    # birds
+    for x, y in ((88, 74), (102, 68), (286, 54)):
+        R(im, x, y, 2, 1, (26, 22, 44, 255))
+        R(im, x + 2, y - 1, 2, 1, (26, 22, 44, 255))
+        R(im, x + 4, y, 2, 1, (26, 22, 44, 255))
     save(im, "bg_sky.png")
 
 
 def make_far():
-    im = img(2000, 270)
+    im = img(2400, 270)
     base = (34, 42, 74, 255)
-    edge = (46, 56, 94, 255)
-    R(im, 0, 210, 2000, 60, base)
-    rnd = random.Random(3)
-    x = -20
-    while x < 2000:
-        w = rnd.randint(70, 150)
-        h = rnd.randint(40, 100)
-        pts = [(x, 214), (x + w // 2, 214 - h), (x + w, 214)]
+    dark = (25, 31, 58, 255)
+    edge = (48, 60, 100, 255)
+    window = (226, 132, 70, 255)
+    R(im, 0, 206, 2400, 64, base)
+    rnd = random.Random(23)
+
+    # jagged mountain ridges, stepped every 2 px
+    x = -30
+    while x < 2400:
+        w = rnd.randint(90, 190)
+        h = rnd.randint(36, 96)
+        pts = [(x, 208), (x + w // 3, 208 - h // 2), (x + w // 2, 208 - h),
+               (x + w * 2 // 3, 208 - h // 3), (x + w, 208)]
         ImageDraw.Draw(im).polygon(pts, fill=base)
-        ImageDraw.Draw(im).line([(x, 214), (x + w // 2, 214 - h)], fill=edge)
-        x += w + rnd.randint(20, 60)
-    for i in range(14):
-        x = rnd.randint(0, 1950)
-        w = rnd.randint(16, 42)
-        h = rnd.randint(40, 110)
-        R(im, x, 210 - h, w, h + 20, base)
-        R(im, x, 210 - h, w, 2, edge)
-        if rnd.random() < 0.6:
-            R(im, x + w // 2, 210 - h - 8, 1, 8, base)
-        for wy in range(210 - h + 8, 206, 12):
-            for wx in range(x + 4, x + w - 4, 8):
-                if rnd.random() < 0.25:
-                    PX(im, wx, wy, (206, 128, 68, 255))
+        step_line(im, pts, edge, 2)
+        for yy in range(208 - h, 208, 4):
+            for xx in range(x + 4, x + w - 4, 4):
+                if rnd.random() < 0.20:
+                    PX(im, xx, yy, dark)
+        x += w + rnd.randint(24, 70)
+
+    # distant treeline fills the horizon
+    for x in range(0, 2400, 6):
+        h = rnd.randint(4, 14)
+        R(im, x, 206 - h, 6, h + 8, dark)
+        if rnd.random() < 0.3:
+            PX(im, x + 1, 205 - h, edge)
+
+    # ruined industrial skyline
+    for _ in range(30):
+        x = rnd.randint(0, 2360)
+        w = rnd.randint(12, 32)
+        h = rnd.randint(38, 122)
+        top = 206 - h
+        R(im, x, top, w, h + 10, dark)
+        R(im, x + 2, top - 4, w - 4, 4, base)
+        R(im, x + 4, top - 7, max(2, w - 10), 3, dark)
+        R(im, x + w - 3, top, 3, h, base)
+        if rnd.random() < 0.55:
+            R(im, x + w // 2, top - 14, 2, 10, dark)
+            PX(im, x + w // 2, top - 15, (200, 84, 64, 255))
+        for wy in range(top + 8, 200, 11):
+            for wx in range(x + 4, x + w - 5, 7):
+                if rnd.random() < 0.24:
+                    R(im, wx, wy, 2, 2, window)
+
+    # factory blocks, pipes and a crane
+    for x in (180, 700, 1120, 1560, 1980, 2220):
+        R(im, x, 158, 130, 52, dark)
+        R(im, x, 154, 130, 5, base)
+        for px in range(x + 12, x + 118, 26):
+            R(im, px, 168, 10, 30, base)
+            R(im, px + 2, 170, 6, 3, window)
+        R(im, x + 40, 128, 8, 32, dark)
+        R(im, x + 37, 124, 14, 5, base)
+        for sx in range(x + 8, x + 126, 20):
+            R(im, sx, 208, 3, 20, dark)
+        # pixel smoke
+        for sy in range(96, 124, 4):
+            R(im, x + 39 + (sy // 4) % 3, sy, 8, 3, (56, 50, 70, 255))
+            R(im, x + 42, sy + 1, 4, 1, (42, 38, 58, 255))
+
+    R(im, 1560, 96, 4, 112, dark)
+    R(im, 1516, 96, 48, 4, dark)
+    R(im, 1516, 100, 2, 26, base)
+    R(im, 1560, 70, 2, 26, dark)
+
+    # haze at the base
+    for y in range(196, 214):
+        for x in range((y // 2) % 4, 2400, 4):
+            if rnd.random() < 0.4:
+                PX(im, x, y, (46, 48, 78, 255))
     save(im, "bg_far.png")
 
 
 def make_mid():
-    im = img(2000, 270)
-    dark = (20, 40, 40, 255)
-    mid = (28, 56, 48, 255)
+    im = img(2800, 270)
+    deep = (12, 26, 30, 255)
+    dark = (19, 38, 38, 255)
+    base = (28, 56, 48, 255)
     light = (44, 82, 64, 255)
-    R(im, 0, 218, 2000, 52, dark)
+    moss = (56, 104, 70, 255)
+    ruin = (44, 54, 56, 255)
+    ruin_light = (64, 78, 76, 255)
+    R(im, 0, 206, 2800, 64, deep)
     rnd = random.Random(11)
-    for i in range(60):
-        x = rnd.randint(-20, 2000)
-        y = rnd.randint(150, 210)
-        r = rnd.randint(14, 44)
-        ImageDraw.Draw(im).ellipse([x - r, y - r // 2, x + r, y + r // 2], fill=mid)
-        ImageDraw.Draw(im).arc([x - r, y - r // 2, x + r, y + r // 2], 200, 340, fill=light)
-    for i in range(26):
-        x = rnd.randint(0, 1980)
-        R(im, x, 190, 4, 40, dark)
-        ImageDraw.Draw(im).ellipse([x - 18, 150, x + 22, 190], fill=mid)
-        ImageDraw.Draw(im).arc([x - 18, 150, x + 22, 190], 190, 330, fill=light)
-    for i in range(10):
-        x = rnd.randint(0, 1960)
-        R(im, x, 120, 10, 110, (30, 48, 50, 255))
-        R(im, x, 118, 14, 6, (24, 40, 42, 255))
+
+    # continuous distant canopy wall
+    for x in range(-40, 2860, 24):
+        cy = rnd.randint(136, 158)
+        pixel_blob(im, x, cy, rnd.randint(32, 48), rnd.randint(14, 22), deep, dark, rnd, 0.85)
+    # emergent trees breaking the skyline
+    for _ in range(12):
+        x = rnd.randint(0, 2800)
+        pixel_blob(im, x, rnd.randint(92, 126), rnd.randint(22, 38), rnd.randint(12, 20), deep, dark, rnd, 0.8)
+    # mid canopy
+    for x in range(-30, 2860, 26):
+        cy = rnd.randint(158, 182)
+        pixel_blob(im, x, cy, rnd.randint(28, 44), rnd.randint(14, 20), dark, base, rnd, 0.86)
+
+    # stone ruins, arches and pipes read between the leaves
+    for x in (140, 620, 1120, 1620, 2120, 2580):
+        R(im, x, 96, 18, 124, ruin)
+        R(im, x + 2, 92, 14, 6, ruin_light)
+        R(im, x + 2, 100, 14, 3, dark)
+        R(im, x + 2, 150, 14, 3, dark)
+        R(im, x + 2, 190, 14, 3, dark)
+        R(im, x + 24, 124, 16, 96, ruin)
+        R(im, x + 26, 120, 12, 6, ruin_light)
+        R(im, x + 40, 108, 44, 10, ruin)
+        R(im, x + 42, 104, 40, 5, ruin_light)
+        for yy in range(112, 216, 9):
+            for xx in range(x + 4, x + 64, 8):
+                if rnd.random() < 0.3:
+                    PX(im, xx, yy, moss)
+        R(im, x + 8, 130, 3, 50, dark)
+        R(im, x + 30, 140, 3, 40, dark)
+
+    for x in (980, 2140):
+        for yy in (172, 184):
+            R(im, x, yy, 240, 5, dark)
+            R(im, x + 2, yy, 236, 1, base)
+        for sx in range(x, x + 240, 40):
+            R(im, sx, 166, 4, 30, dark)
+            R(im, sx + 1, 166, 1, 30, base)
+
+    # trunks
+    for _ in range(42):
+        x = rnd.randint(0, 2780)
+        top = rnd.randint(150, 195)
+        R(im, x, top, 4, 216 - top, dark)
+        R(im, x + 1, top, 1, 216 - top, base)
+        R(im, x - 8, top + 12, 10, 3, dark)
+        R(im, x + 4, top + 26, 12, 3, dark)
+        R(im, x - 6, top + 10, 3, 3, base)
+
+    # foreground canopy
+    for x in range(-20, 2860, 30):
+        cy = rnd.randint(186, 204)
+        pixel_blob(im, x, cy, rnd.randint(24, 38), rnd.randint(12, 18), base, light, rnd, 0.85)
+
+    # ferns and undergrowth
+    for _ in range(120):
+        x = rnd.randint(0, 2800)
+        y = rnd.randint(196, 216)
+        for i in range(rnd.randint(3, 6)):
+            R(im, x + i * 2, y - i, 2, 2 + i * 2, moss if i % 2 else base)
+
     # hanging vines
-    for i in range(60):
-        x = rnd.randint(0, 2000)
-        y = rnd.randint(140, 190)
-        h = rnd.randint(6, 22)
-        R(im, x, y, 1, h, (36, 66, 52, 255))
+    for _ in range(120):
+        x = rnd.randint(0, 2800)
+        y = rnd.randint(140, 200)
+        h = rnd.randint(6, 28)
+        R(im, x, y, 1, h, (38, 70, 54, 255))
+        PX(im, x, y + h, (48, 88, 62, 255))
+
+    # speckle the base
+    for y in range(206, 270, 2):
+        for x in range((y // 2) % 4, 2800, 4):
+            if rnd.random() < 0.22:
+                PX(im, x, y, (16, 32, 34, 255))
     save(im, "bg_mid.png")
 
 
@@ -881,8 +1215,13 @@ def previews():
         im = Image.open(os.path.join(ASSETS, name + ".png"))
         sheet.alpha_composite(im.resize((im.width * 3, im.height * 3), Image.NEAREST),
                               (x + (i % 5) * 150, y))
-    boss = Image.open(os.path.join(ASSETS, "boss.png"))
-    sheet.alpha_composite(boss.resize((boss.width * 2, boss.height * 2), Image.NEAREST), (10, 330))
+    boss_sheet = img(720, 560)
+    R(boss_sheet, 0, 0, 720, 560, (28, 28, 38, 255))
+    for i, name in enumerate(("boss_gunship", "boss_tank", "boss_walker", "boss_mammoth")):
+        im = Image.open(os.path.join(ASSETS, name + ".png"))
+        boss_sheet.alpha_composite(im.resize((im.width * 2, im.height * 2), Image.NEAREST),
+                                   (10 + (i % 2) * 350, 10 + (i // 2) * 275))
+    boss_sheet.save(os.path.join(SCREENS, "preview_bosses.png"))
     tx, ty = 360, 340
     for i, name in enumerate(("tile_grass", "tile_dirt", "tile_metal", "tile_crate",
                               "tile_concrete", "tile_hazard", "tile_pipe")):
@@ -912,6 +1251,9 @@ def main():
     make_turret()
     make_drone()
     make_boss()
+    make_gunship()
+    make_tank()
+    make_walker()
     make_tiles()
     make_sky()
     make_far()

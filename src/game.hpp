@@ -33,7 +33,7 @@ struct Input {
     }
 };
 
-enum class Scene { Menu, Settings, Play, Pause, Clear };
+enum class Scene { Menu, Settings, Controls, Play, Pause, Clear };
 enum class BulletKind { Player, Enemy, Missile, Shockwave };
 
 struct Bullet {
@@ -63,6 +63,7 @@ struct Game {
     Level level;
     Scene scene = Scene::Menu;
     Scene settingsReturn = Scene::Menu;
+    Scene controlsReturn = Scene::Menu;
 
     Player player;
     Boss boss;
@@ -73,10 +74,13 @@ struct Game {
 
     float camX = 0, shake = 0, timer = 0, fade = 0, clearTimer = 0;
     int menuIndex = 0, settingsIndex = 0;
+    int bossDefeated = 0;
+    float arenaStart = 0;
     bool bossFight = false, quit = false, displayDirty = false;
     Input input;
     Vector2 checkpoint{};
     size_t nextCheckpoint = 0;
+    std::vector<char> enemyDead;
 
     bool Init();
     void Shutdown();
@@ -88,15 +92,18 @@ struct Game {
 
     void UpdateMenu(float dt, Input& in);
     void UpdateSettings(float dt, Input& in);
+    void UpdateControls(float dt, Input& in);
     void UpdatePlay(float dt, Input& in);
     void UpdatePause(float dt, Input& in);
     void UpdateClear(float dt);
     void DrawMenu();
     void DrawSettings();
+    void DrawControls();
     void DrawPlay();
     void DrawPause();
     void DrawClear();
     void DrawHud();
+    void OnBossDefeated();
 
     void SpawnBullet(Vector2 pos, Vector2 vel, int damage, BulletKind kind, bool fromPlayer, float gravity = 0);
     void SpawnBoom(Vector2 pos, float scale = 1, bool flash = false);

@@ -21,7 +21,7 @@ Rectangle Enemy::Hitbox() const
 
 void Enemy::Update(float dt, Game& g)
 {
-    if (!alive) return;
+    if (!alive || !active) return;
     if (flash > 0) flash -= dt;
     anim += dt;
     timer -= dt;
@@ -82,7 +82,7 @@ void Enemy::Update(float dt, Game& g)
 
 void Enemy::Draw(const Art& a) const
 {
-    if (!alive) return;
+    if (!alive || !active) return;
     Color tint = flash > 0 ? Color{255, 140, 140, 255} : WHITE;
     if (type == EnemyType::Grunt) {
         int frame = (timer < 0.3f) ? 2 : ((int)(anim * 6) % 2);

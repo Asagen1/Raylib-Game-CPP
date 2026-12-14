@@ -116,8 +116,9 @@ void Player::Update(float dt, Game& g)
         }
     }
 
-    float minX = g.bossFight ? 2408.0f : 10.0f;
-    pos.x = std::clamp(pos.x, minX, g.level.w * TILE - 10.0f);
+    float minX = g.bossFight ? g.arenaStart + 8.0f : 10.0f;
+    float maxX = g.bossFight ? g.arenaStart + VW - 16.0f : g.level.w * TILE - 10.0f;
+    pos.x = std::clamp(pos.x, minX, maxX);
     if (pos.y > g.level.h * TILE + 40.0f) {
         hp = 0;
         dead = true;

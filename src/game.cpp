@@ -17,6 +17,11 @@ static float Clampf(float v, float lo, float hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+static int EnemyTotal(const Level& l)
+{
+    return (int)(l.grunts.size() + l.turrets.size() + l.drones.size());
+}
+
 bool Game::Init()
 {
     LoadSettings();
@@ -31,6 +36,9 @@ bool Game::Init()
     }
     SetRandomSeed((unsigned)GetTime());
     checkpoint = level.spawn;
+    enemyDead.assign(EnemyTotal(level), 0);
+    bossDefeated = 0;
+    arenaStart = 0;
     player.Reset(level.spawn);
     BuildEnemies();
     ResetBoss();
@@ -100,6 +108,9 @@ void Game::StartGame()
 {
     scene = Scene::Play;
     bossFight = false;
+    bossDefeated = 0;
+    arenaStart = 0;
+    enemyDead.assign(EnemyTotal(level), 0);
     checkpoint = level.spawn;
     nextCheckpoint = 0;
     player.Reset(level.spawn);
@@ -117,40 +128,40 @@ void Game::StartGame()
 void Game::BuildEnemies()
 {
     enemies.clear();
-    for (auto& p : level.grunts) {
+    int total = EnemyTotal(level);
+    if ((int)enemyDead.size() < total) enemyDead.resize(total, 0);
+
+    int id = 0;
+    auto add = [&](EnemyType type, Vector2 p, float hp, float timer) {
+        int myId = id++;
+        if (myId < (int)enemyDead.size() && enemyDead[myId]) return;
         Enemy e;
-        e.type = EnemyType::Grunt;
+        e.type = type;
         e.pos = e.origin = p;
-        e.hp = 30;
-        e.timer = 0.7f + GetRandomValue(0, 60) / 100.0f;
+        e.hp = hp;
+        e.id = myId;
+        e.timer = timer;
         e.anim = GetRandomValue(0, 100) / 100.0f;
+        e.active = false;
         enemies.push_back(e);
-    }
-    for (auto& p : level.turrets) {
-        Enemy e;
-        e.type = EnemyType::Turret;
-        e.pos = e.origin = p;
-        e.hp = 40;
-        e.timer = 1.2f;
-        e.anim = GetRandomValue(0, 100) / 100.0f;
-        enemies.push_back(e);
-    }
-    for (auto& p : level.drones) {
-        Enemy e;
-        e.type = EnemyType::Drone;
-        e.pos = e.origin = p;
-        e.hp = 20;
-        e.timer = 1.4f;
-        enemies.push_back(e);
-    }
+    };
+
+    for (auto& p : level.grunts)
+        add(EnemyType::Grunt, p, 30, 0.7f + GetRandomValue(0, 60) / 100.0f);
+    for (auto& p : level.turrets)
+        add(EnemyType::Turret, p, 40, 1.2f);
+    for (auto& p : level.drones)
+        add(EnemyType::Drone, p, 20, 1.4f);
 }
 
 void Game::ResetBoss()
 {
+    boss.type = BossType::Mammoth;
+    boss.arenaStart = 0;
+    boss.pos = {0, 0};
     boss.active = false;
     boss.dying = false;
     boss.dead = false;
-    boss.pos = {2760, 224};
     boss.hp = boss.maxHp;
     boss.phase = 1;
     boss.state = BossState::Idle;
@@ -168,6 +179,7 @@ void Game::Respawn()
     BuildEnemies();
     ResetBoss();
     bossFight = false;
+    arenaStart = 0;
     player.Reset(checkpoint);
     player.invuln = 2.0f;
     camX = Clampf(checkpoint.x - VW * 0.4f, 0, level.w * TILE - VW);
@@ -184,6 +196,7 @@ void Game::Update(float dt, Input in)
     switch (scene) {
         case Scene::Menu: UpdateMenu(dt, in); break;
         case Scene::Settings: UpdateSettings(dt, in); break;
+        case Scene::Controls: UpdateControls(dt, in); break;
         case Scene::Play: UpdatePlay(dt, in); break;
         case Scene::Pause: UpdatePause(dt, in); break;
         case Scene::Clear: UpdateClear(dt); break;
@@ -198,11 +211,11 @@ void Game::Update(float dt, Input in)
 void Game::UpdateMenu(float, Input& in)
 {
     if (in.upPressed) {
-        menuIndex = (menuIndex + 2) % 3;
+        menuIndex = (menuIndex + 3) % 4;
         audio.Play(audio.uiMove, 1.0f, 0.6f);
     }
     if (in.downPressed) {
-        menuIndex = (menuIndex + 1) % 3;
+        menuIndex = (menuIndex + 1) % 4;
         audio.Play(audio.uiMove, 1.0f, 0.6f);
     }
     if (in.confirmPressed) {
@@ -212,9 +225,22 @@ void Game::UpdateMenu(float, Input& in)
             settingsReturn = Scene::Menu;
             settingsIndex = 0;
             scene = Scene::Settings;
+        } else if (menuIndex == 2) {
+            controlsReturn = Scene::Menu;
+            scene = Scene::Controls;
         } else {
             quit = true;
         }
+    }
+}
+
+void Game::UpdateControls(float, Input& in)
+{
+    if (in.confirmPressed || in.cancelPressed || in.pausePressed ||
+        in.jumpPressed || in.shootPressed || in.upPressed || in.downPressed ||
+        in.leftPressed || in.rightPressed) {
+        audio.Play(audio.uiSelect, 0.9f, 0.6f);
+        scene = controlsReturn;
     }
 }
 
@@ -371,14 +397,26 @@ void Game::UpdatePlay(float dt, Input& in)
         SpawnBurst({checkpoint.x, checkpoint.y - 24}, {242, 193, 78, 255}, 14, 130, 220);
     }
 
-    if (!bossFight && player.pos.x >= level.bossTrigger.x) {
+    if (!bossFight && bossDefeated < (int)level.bossTriggers.size() &&
+        player.pos.x >= level.bossTriggers[bossDefeated].x) {
+        arenaStart = level.bossTriggers[bossDefeated].x;
         bossFight = true;
-        boss.Reset({2760, 224});
+        BossType type = (BossType)bossDefeated;
+        Vector2 bp = {arenaStart + 17 * TILE, 224};
+        if (type == BossType::Gunship) bp.y = 150;
+        boss.Reset(type, bp, arenaStart);
         shake = 6;
         audio.Play(audio.stomp, 0.7f, 0.6f);
-        SpawnBurst({2760, 160}, {200, 190, 170, 255}, 22, 180, 220);
+        SpawnBurst({bp.x, bp.y - 70}, {200, 190, 170, 255}, 22, 180, 220);
     }
 
+    for (auto& e : enemies) {
+        if (!e.active && fabsf(e.pos.x - player.pos.x) < 340.0f &&
+            fabsf(e.pos.y - player.pos.y) < 140.0f) {
+            e.active = true;
+            SpawnBurst({e.pos.x, e.pos.y - 14}, {180, 170, 150, 255}, 5, 80, 120);
+        }
+    }
     for (auto& e : enemies) e.Update(dt, *this);
     if (boss.active) boss.Update(dt, *this);
 
@@ -416,7 +454,7 @@ void Game::UpdatePlay(float dt, Input& in)
             if (b.pos.x < camX - 80) dead = true;
         } else if (!dead && b.fromPlayer) {
             for (auto& e : enemies) {
-                if (!e.alive) continue;
+                if (!e.alive || !e.active) continue;
                 if (CheckCollisionRecs(br, e.Hitbox())) {
                     e.hp -= b.damage;
                     e.flash = 0.09f;
@@ -425,6 +463,7 @@ void Game::UpdatePlay(float dt, Input& in)
                     audio.Play(audio.hit, 1.25f, 0.35f);
                     if (e.hp <= 0) {
                         e.alive = false;
+                        if (e.id >= 0 && e.id < (int)enemyDead.size()) enemyDead[e.id] = 1;
                         SpawnBoom({e.pos.x, e.pos.y - 16}, 0.75f);
                         audio.Play(audio.explosion, 0.9f + GetRandomValue(0, 20) / 100.0f, 0.55f);
                         SpawnBurst({e.pos.x, e.pos.y - 16}, {255, 170, 80, 255}, 14, 150, 260);
@@ -482,9 +521,30 @@ void Game::UpdatePlay(float dt, Input& in)
 
     shake = std::fmax(0.0f, shake - 30.0f * dt);
 
-    float target = bossFight ? level.bossTrigger.x - 8.0f
+    float target = bossFight ? arenaStart
                              : Clampf(player.pos.x - VW * 0.4f, 0, level.w * TILE - VW);
     camX += (target - camX) * std::fmin(1.0f, 7.0f * dt);
+}
+
+void Game::OnBossDefeated()
+{
+    bossDefeated++;
+    bossFight = false;
+    boss.active = false;
+
+    if (bossDefeated >= (int)level.bossTriggers.size()) {
+        scene = Scene::Clear;
+        clearTimer = 0;
+        bullets.clear();
+        particles.clear();
+        booms.clear();
+        audio.Play(audio.clearSfx, 1.0f, 0.85f);
+    } else {
+        player.hp = std::min(player.maxHp, player.hp + 2);
+        audio.Play(audio.clearSfx, 1.0f, 0.6f);
+        SpawnBurst({player.pos.x, player.pos.y - 20}, {242, 193, 78, 255}, 24, 150, 120);
+        shake = 6;
+    }
 }
 
 void Game::UpdatePause(float, Input& in)
@@ -495,11 +555,11 @@ void Game::UpdatePause(float, Input& in)
         return;
     }
     if (in.upPressed) {
-        menuIndex = (menuIndex + 2) % 3;
+        menuIndex = (menuIndex + 3) % 4;
         audio.Play(audio.uiMove, 1.0f, 0.6f);
     }
     if (in.downPressed) {
-        menuIndex = (menuIndex + 1) % 3;
+        menuIndex = (menuIndex + 1) % 4;
         audio.Play(audio.uiMove, 1.0f, 0.6f);
     }
     if (in.confirmPressed) {
@@ -510,6 +570,9 @@ void Game::UpdatePause(float, Input& in)
             settingsReturn = Scene::Pause;
             settingsIndex = 0;
             scene = Scene::Settings;
+        } else if (menuIndex == 2) {
+            controlsReturn = Scene::Pause;
+            scene = Scene::Controls;
         } else {
             scene = Scene::Menu;
             menuIndex = 0;
@@ -521,35 +584,18 @@ void Game::UpdatePause(float, Input& in)
 void Game::UpdateClear(float dt)
 {
     clearTimer += dt;
-    if (GetRandomValue(0, 2) == 0) {
-        Particle p;
-        p.pos = {(float)GetRandomValue(2400, 2880), (float)GetRandomValue(190, 270)};
-        p.vel = {(float)GetRandomValue(-12, 12), (float)-GetRandomValue(18, 55)};
-        p.maxLife = p.life = 1.4f;
-        p.size = 2;
-        p.gravity = 0;
-        p.color = {242, 193, 78, 255};
-        particles.push_back(p);
-    }
-    for (size_t i = 0; i < particles.size();) {
-        Particle& p = particles[i];
-        p.life -= dt;
-        p.pos.x += p.vel.x * dt;
-        p.pos.y += p.vel.y * dt;
-        if (p.life <= 0) particles.erase(particles.begin() + i);
-        else i++;
-    }
-    for (size_t i = 0; i < booms.size();) {
-        booms[i].t += dt;
-        if (booms[i].t >= booms[i].duration) booms.erase(booms.begin() + i);
-        else i++;
-    }
-    if (clearTimer > 5.5f) {
-        scene = Scene::Menu;
-        menuIndex = 0;
-        timer = 0;
-        particles.clear();
-        booms.clear();
+    if (clearTimer > 2.4f) {
+        bool any = input.confirmPressed || input.cancelPressed || input.pausePressed ||
+                   input.jumpPressed || input.shootPressed ||
+                   input.upPressed || input.downPressed ||
+                   input.leftPressed || input.rightPressed || GetKeyPressed() != 0;
+        if (any) {
+            scene = Scene::Menu;
+            menuIndex = 0;
+            timer = 0;
+            particles.clear();
+            booms.clear();
+        }
     }
 }
 
@@ -558,6 +604,7 @@ void Game::Draw()
     switch (scene) {
         case Scene::Menu: DrawMenu(); break;
         case Scene::Settings: DrawSettings(); break;
+        case Scene::Controls: DrawControls(); break;
         case Scene::Play: DrawPlay(); break;
         case Scene::Pause: DrawPause(); break;
         case Scene::Clear: DrawClear(); break;
@@ -574,14 +621,14 @@ void Game::DrawMenu()
 
     if (art.logo.id) DrawTexture(art.logo, (int)((VW - art.logo.width) / 2), 24, WHITE);
 
-    const char* items[3] = {"START", "SETTINGS", "QUIT"};
-    for (int i = 0; i < 3; i++) {
-        int y = 142 + i * 26;
+    const char* items[4] = {"START", "SETTINGS", "CONTROLS", "QUIT"};
+    for (int i = 0; i < 4; i++) {
+        int y = 134 + i * 24;
         int w = TextW(items[i], 2);
         float x = (VW - w) / 2;
         Text(art, items[i], x, (float)y, 2, i == menuIndex ? ACCENT : Color{224, 224, 236, 255});
     }
-    int cy = 142 + menuIndex * 26 + 7 + (int)(sinf(timer * 5.0f) * 1.5f);
+    int cy = 134 + menuIndex * 24 + 7 + (int)(sinf(timer * 5.0f) * 1.5f);
     int w = TextW(items[menuIndex], 2);
     DrawTexture(art.cursor, (int)((VW - w) / 2 - 22), cy, ACCENT);
 }
@@ -626,10 +673,36 @@ void Game::DrawSettings()
     }
 }
 
+void Game::DrawControls()
+{
+    if (controlsReturn == Scene::Pause) {
+        DrawPlay();
+    } else {
+        level.DrawBackground(art, timer * 10.0f);
+        DrawRectangle(0, 244, (int)VW, 26, {10, 9, 18, 210});
+    }
+    DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 150});
+
+    Panel(48, 24, 384, 224);
+    Text(art, "CONTROLS", (VW - TextW("CONTROLS", 2)) / 2, 38, 2, ACCENT);
+    DrawRectangle(96, 60, 288, 1, {90, 78, 110, 255});
+
+    const char* labels[7] = {"MOVE", "JUMP", "SHOOT", "AIM UP", "PAUSE", "GAMEPAD", "BACK"};
+    const char* values[7] = {"A D  OR ARROW KEYS", "SPACE OR Z", "J X K",
+                             "W OR UP", "ESC OR P", "STICK A X START", "ESC OR A"};
+    for (int i = 0; i < 7; i++) {
+        int y = 74 + i * 23;
+        Text(art, labels[i], 80, (float)y, 1, ACCENT);
+        Text(art, values[i], 196, (float)y, 1, {230, 230, 240, 255});
+    }
+    Text(art, "PRESS ANY KEY", (VW - TextW("PRESS ANY KEY", 1)) / 2, 232, 1,
+         {170, 164, 188, 255});
+}
+
 void Game::DrawPlay()
 {
     level.DrawBackground(art, camX);
-    DrawRectangle(0, 220, (int)VW, 50, {10, 12, 16, 255});
+    DrawRectangle(0, 224, (int)VW, 46, {10, 12, 16, 255});
 
     float sx = 0, sy = 0;
     if (settings.shake && shake > 0.1f) {
@@ -692,39 +765,45 @@ void Game::DrawPause()
 {
     DrawPlay();
     DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 150});
-    Panel(110, 60, 260, 158);
-    Text(art, "PAUSED", (VW - TextW("PAUSED", 3)) / 2, 74, 3, ACCENT);
+    Panel(100, 50, 280, 184);
+    Text(art, "PAUSED", (VW - TextW("PAUSED", 3)) / 2, 64, 3, ACCENT);
 
-    const char* items[3] = {"RESUME", "SETTINGS", "MAIN MENU"};
-    for (int i = 0; i < 3; i++) {
-        int y = 122 + i * 24;
+    const char* items[4] = {"RESUME", "SETTINGS", "CONTROLS", "MAIN MENU"};
+    for (int i = 0; i < 4; i++) {
+        int y = 112 + i * 24;
         int w = TextW(items[i], 2);
         float x = (VW - w) / 2;
         Text(art, items[i], x, (float)y, 2, i == menuIndex ? ACCENT : Color{224, 224, 236, 255});
     }
-    int y = 122 + menuIndex * 24 + 7;
+    int y = 112 + menuIndex * 24 + 7;
     int w = TextW(items[menuIndex], 2);
     DrawTexture(art.cursor, (int)((VW - w) / 2 - 22), y, ACCENT);
 }
 
 void Game::DrawClear()
 {
-    float bx = 2400.0f;
+    float bx = level.bossTriggers.empty() ? 0 : level.bossTriggers.back().x;
     level.DrawBackground(art, bx);
     Camera2D cam = {{0, 0}, {bx, 0}, 0, 1};
     BeginMode2D(cam);
     level.DrawTiles(art, bx);
     level.DrawDecor(art, bx);
-    Sprite(art.playerIdle, 2598, 124, false, WHITE, 2);
-    for (auto& p : particles) {
-        Color c = p.color;
-        c.a = (unsigned char)std::clamp((int)(255.0f * p.life / p.maxLife), 0, 255);
-        DrawRectangle((int)p.pos.x, (int)p.pos.y, (int)p.size, (int)p.size, c);
-    }
     EndMode2D();
 
-    if (art.logo.id) DrawTexture(art.logo, (int)((VW - art.logo.width) / 2), 8, WHITE);
-    DrawTextureEx(art.hudHp, {VW / 2 - 24, 70}, 0, 4, WHITE);
+    DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 215});
+    if (art.logo.id) DrawTexture(art.logo, (int)((VW - art.logo.width) / 2), 16, WHITE);
+
+    if (clearTimer < 2.4f) {
+        DrawRectangle(70, 108, 340, 34, {8, 8, 14, 120});
+        Text(art, "CONGRATULATIONS!", (VW - TextW("CONGRATULATIONS!", 2)) / 2, 114, 2, ACCENT);
+    } else {
+        DrawRectangle(90, 96, 300, 92, {8, 8, 14, 130});
+        Text(art, "GAME OVER", (VW - TextW("GAME OVER", 4)) / 2, 108, 4, ACCENT);
+        if (fmodf(clearTimer, 1.0f) < 0.65f) {
+            Text(art, "PRESS ANY KEY", (VW - TextW("PRESS ANY KEY", 1)) / 2, 164, 1,
+                 {235, 232, 242, 255});
+        }
+    }
 }
 
 void Game::DrawHud()

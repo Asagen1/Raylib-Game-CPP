@@ -31,7 +31,10 @@ bool Art::Load()
     grunt[2] = LoadOne("grunt_shoot", ok);
     turret = LoadOne("turret", ok);
     drone = LoadOne("drone", ok);
-    boss = LoadOne("boss", ok);
+    bossGunship = LoadOne("boss_gunship", ok);
+    bossTank = LoadOne("boss_tank", ok);
+    bossWalker = LoadOne("boss_walker", ok);
+    bossMammoth = LoadOne("boss_mammoth", ok);
 
     tileGrass = LoadOne("tile_grass", ok);
     tileDirt = LoadOne("tile_dirt", ok);
@@ -77,7 +80,10 @@ void Art::Unload()
     for (auto& t : grunt) UnloadTexture(t);
     UnloadTexture(turret);
     UnloadTexture(drone);
-    UnloadTexture(boss);
+    UnloadTexture(bossGunship);
+    UnloadTexture(bossTank);
+    UnloadTexture(bossWalker);
+    UnloadTexture(bossMammoth);
     UnloadTexture(tileGrass);
     UnloadTexture(tileDirt);
     UnloadTexture(tileMetal);

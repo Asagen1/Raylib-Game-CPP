@@ -26,8 +26,8 @@ bool Level::Load(const char* path)
     drones.clear();
     decor.clear();
     checkpoints.clear();
+    bossTriggers.clear();
     spawn = {72, 224};
-    bossTrigger = {2400, 224};
 
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
@@ -35,7 +35,7 @@ bool Level::Load(const char* path)
             Vector2 feet = {x * TILE + TILE / 2, (y + 1) * TILE};
             switch (c) {
                 case 'P': spawn = feet; rows[y][x] = '.'; break;
-                case 'B': bossTrigger = feet; rows[y][x] = '.'; break;
+                case 'B': bossTriggers.push_back({x * TILE, (y + 1) * TILE}); rows[y][x] = '.'; break;
                 case 'K': checkpoints.push_back(feet); rows[y][x] = '.'; break;
                 case 'G': grunts.push_back(feet); rows[y][x] = '.'; break;
                 case 'T': turrets.push_back(feet); rows[y][x] = '.'; break;

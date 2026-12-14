@@ -12,7 +12,8 @@ struct Level {
     std::vector<Vector2> grunts, turrets, drones;
     std::vector<std::pair<Vector2, char>> decor;
     std::vector<Vector2> checkpoints;
-    Vector2 spawn{}, bossTrigger{};
+    std::vector<Vector2> bossTriggers;
+    Vector2 spawn{};
 
     bool Load(const char* path);
     bool Solid(int cx, int cy) const;
