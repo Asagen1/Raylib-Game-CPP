@@ -107,8 +107,11 @@ deep.
 | VI — The Tide Recedes | Victory sequence | — |
 | VII — What Rises Next | Epilogue card | — |
 
-The full story bible and the development report live in Google Docs (links in
-the project report).
+The full story bible and the development report live in Google Docs:
+
+- [IRON TIDE - Story Bible](https://docs.google.com/document/d/137y0zBgrFVdCnJL4zipMceaBHEs25aoKjbLFgloM0a0/edit)
+- [IRON TIDE - Development Report](https://docs.google.com/document/d/16k604_Xd2XmG8aQXgIk1igRqvMEbeGPVyt8qA8Lsawc/edit)
+- [IRON TIDE Drive folder](https://drive.google.com/drive/folders/1kHsJ63stIIG8TOHUgNn9onlotGnK-hRJ)
 
 ## Regenerating assets
 
