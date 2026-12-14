@@ -7,15 +7,17 @@
 struct Art;
 
 struct Level {
-    int w = 0, h = 0;
+    int w = 0, h = 0, theme = 0;
     std::vector<std::string> rows;
     std::vector<Vector2> grunts, turrets, drones;
     std::vector<std::pair<Vector2, char>> decor;
     std::vector<Vector2> checkpoints;
     std::vector<Vector2> bossTriggers;
     Vector2 spawn{};
+    Vector2 exitPos{};
+    bool hasExit = false;
 
-    bool Load(const char* path);
+    bool Load(const char* path, int actTheme);
     bool Solid(int cx, int cy) const;
     bool SolidAt(float x, float y) const;
     bool RectSolid(Rectangle r) const;

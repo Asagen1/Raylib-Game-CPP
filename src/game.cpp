@@ -10,7 +10,6 @@
 #include <string>
 
 static const Color ACCENT = {242, 193, 78, 255};
-static const Color INK = {12, 12, 22, 226};
 
 static const char* ACT_NUMBERS[8] = {"", "I", "II", "III", "IV", "V", "VI", "VII"};
 static const char* ACT_TITLES[8] = {"", "SHOREFALL", "THE SKY BLEEDS", "THE FOUNDRY",
@@ -23,6 +22,10 @@ static const char* ACT_QUOTES[8] = {"", "THE SEA GIVES BACK WHAT IT TOOK.",
                                     "THE LAST DOOR IS A MACHINE.",
                                     "THE WATER PULLS BACK.",
                                     "THE HORIZON ANSWERS."};
+static const char* ACT_LEVELS[6] = {"", "levels/act1.txt", "levels/act2.txt",
+                                    "levels/act3.txt", "levels/act4.txt",
+                                    "levels/act5.txt"};
+static const int ACT_THEMES[6] = {0, 0, 1, 2, 3, 4};
 
 static float Clampf(float v, float lo, float hi)
 {
@@ -42,8 +45,8 @@ bool Game::Init()
         return false;
     }
     audio.Load(settings);
-    if (!level.Load(Asset("level.txt").c_str())) {
-        TraceLog(LOG_ERROR, "IRON TIDE: level.txt missing, run tools/make_level.py");
+    if (!level.Load(Asset(ACT_LEVELS[1]).c_str(), ACT_THEMES[1])) {
+        TraceLog(LOG_ERROR, "IRON TIDE: act1 level missing, run tools/make_level.py");
         return false;
     }
     SetRandomSeed((unsigned)GetTime());
@@ -121,28 +124,82 @@ void Game::ApplyDisplay()
 
 void Game::StartGame()
 {
-    scene = Scene::Play;
-    bossFight = false;
-    bossDefeated = 0;
-    arenaStart = 0;
-    tries = maxTries;
     victory = false;
-    enemyDead.assign(EnemyTotal(level), 0);
-    enemyDeadCommitted.assign(EnemyTotal(level), 0);
-    checkpoint = level.spawn;
-    nextCheckpoint = 0;
-    player.Reset(level.spawn);
-    BuildEnemies();
-    ResetBoss();
+    bossDefeated = 0;
+    tries = maxTries;
+    BeginAct(1);
+}
+
+void Game::BeginAct(int act)
+{
+    act = std::clamp(act, 1, 5);
+    actIndex = act;
+    tries = maxTries;
+    bossDefeated = act - 1;
+    victory = false;
+    bossFight = false;
+    arenaStart = 0;
+    exitTriggered = false;
+    checkpointTalkPlayed = false;
+    startBossAfterDialogue = false;
+    pendingAct = 0;
     bullets.clear();
     particles.clear();
     booms.clear();
-    camX = 0;
+    dialogueLines.clear();
+    dialogueWrapped.clear();
+    dialogueIndex = 0;
+    dialogueChars = 0;
+    dialogueVoiced = 0;
+    dialogueLength = 0;
+
+    if (!level.Load(Asset(ACT_LEVELS[act]).c_str(), ACT_THEMES[act])) {
+        TraceLog(LOG_ERROR, "IRON TIDE: %s missing, run tools/make_level.py", ACT_LEVELS[act]);
+        quit = true;
+        return;
+    }
+
+    checkpoint = level.spawn;
+    nextCheckpoint = 0;
+    enemyDead.assign(EnemyTotal(level), 0);
+    enemyDeadCommitted.assign(EnemyTotal(level), 0);
+    player.Reset(level.spawn);
+    player.invuln = 1.0f;
+    BuildEnemies();
+    ResetBoss();
+    camX = Clampf(level.spawn.x - VW * 0.4f, 0, std::max(0.0f, level.w * TILE - VW));
     shake = 0;
     fade = 1;
     clearTimer = 0;
     audio.StartMusic();
-    if (!skipActCards) ShowActCard(1, Scene::Play);
+
+    bool hasBoss = act >= 2 && act <= 5;
+    if (skipStory) {
+        scene = Scene::Play;
+        if (hasBoss) StartBossFight();
+        return;
+    }
+
+    StartDialogue(ActIntroLines(act), Scene::Play);
+    startBossAfterDialogue = hasBoss;
+    ShowActCard(act, Scene::Dialogue);
+}
+
+void Game::StartBossFight()
+{
+    if (actIndex < 2 || actIndex > 5) return;
+    arenaStart = 0;
+    bossFight = true;
+    BossType type = (BossType)(actIndex - 2);
+    Vector2 bp = {arenaStart + 17 * TILE, type == BossType::Gunship ? 150.0f : 224.0f};
+    boss.Reset(type, bp, arenaStart);
+    bossDefeated = actIndex - 1;
+    shake = 6;
+    audio.Play(audio.stomp, 0.7f, 0.6f);
+    SpawnBurst({bp.x, bp.y - 70}, {200, 190, 170, 255}, 22, 180, 220);
+    bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
+                                 [](const Bullet& b) { return !b.fromPlayer; }),
+                  bullets.end());
 }
 
 void Game::BuildEnemies()
@@ -203,10 +260,11 @@ void Game::Respawn()
     arenaStart = 0;
     player.Reset(checkpoint);
     player.invuln = 2.0f;
-    camX = Clampf(checkpoint.x - VW * 0.4f, 0, level.w * TILE - VW);
+    camX = Clampf(checkpoint.x - VW * 0.4f, 0, std::max(0.0f, level.w * TILE - VW));
     scene = Scene::Play;
     fade = 1;
     audio.StartMusic();
+    if (actIndex >= 2 && actIndex <= 5) StartBossFight();
 }
 
 void Game::Update(float dt, Input in)
@@ -220,6 +278,7 @@ void Game::Update(float dt, Input in)
         case Scene::Settings: UpdateSettings(dt, in); break;
         case Scene::Controls: UpdateControls(dt, in); break;
         case Scene::ActCard: UpdateActCard(dt); break;
+        case Scene::Dialogue: UpdateDialogue(dt, in); break;
         case Scene::Play: UpdatePlay(dt, in); break;
         case Scene::Pause: UpdatePause(dt, in); break;
         case Scene::Clear: UpdateClear(dt); break;
@@ -269,13 +328,17 @@ void Game::ShowActCard(int act, Scene next)
     actIndex = act;
     actNext = next;
     actTimer = 3.0f;
-    if (skipActCards) {
+    if (skipStory) {
         scene = next;
         if (next == Scene::Menu) {
             menuIndex = 0;
             timer = 0;
             audio.StartMusic();
         }
+        return;
+    }
+    if (skipActCards) {
+        scene = next;
         return;
     }
     scene = Scene::ActCard;
@@ -453,23 +516,22 @@ void Game::UpdatePlay(float dt, Input& in)
         enemyDeadCommitted = enemyDead;
         audio.Play(audio.checkpoint, 1.1f, 0.6f);
         SpawnBurst({checkpoint.x, checkpoint.y - 24}, {242, 193, 78, 255}, 14, 130, 220);
-        if (!skipActCards) ShowActCard((int)nextCheckpoint + 1, Scene::Play);
+        if (!checkpointTalkPlayed) {
+            std::vector<DialogueLine> lines = CheckpointLines(actIndex);
+            if (!lines.empty()) {
+                checkpointTalkPlayed = true;
+                StartDialogue(lines, Scene::Play);
+                return;
+            }
+        }
     }
 
-    if (!bossFight && bossDefeated < (int)level.bossTriggers.size() &&
-        player.pos.x >= level.bossTriggers[bossDefeated].x) {
-        arenaStart = level.bossTriggers[bossDefeated].x;
-        bossFight = true;
-        BossType type = (BossType)bossDefeated;
-        Vector2 bp = {arenaStart + 17 * TILE, 224};
-        if (type == BossType::Gunship) bp.y = 150;
-        boss.Reset(type, bp, arenaStart);
-        shake = 6;
-        audio.Play(audio.stomp, 0.7f, 0.6f);
-        SpawnBurst({bp.x, bp.y - 70}, {200, 190, 170, 255}, 22, 180, 220);
-        bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
-                                     [](const Bullet& b) { return !b.fromPlayer; }),
-                      bullets.end());
+    if (actIndex == 1 && level.hasExit && !exitTriggered &&
+        player.pos.x >= level.exitPos.x - 12.0f) {
+        exitTriggered = true;
+        pendingAct = 2;
+        StartDialogue(ActOutroLines(1), Scene::ActCard);
+        return;
     }
 
     if (!bossFight) {
@@ -604,26 +666,23 @@ void Game::UpdatePlay(float dt, Input& in)
 
 void Game::OnBossDefeated()
 {
-    bossDefeated++;
-    bossFight = false;
     boss.active = false;
+    bossFight = false;
+    boss.dying = true;
+    boss.dead = false;
+    boss.state = BossState::Dying;
+    bossDefeated = std::max(bossDefeated, actIndex - 1);
+    player.hp = std::min(player.maxHp, player.hp + 2);
+    audio.Play(audio.clearSfx, 1.0f, 0.6f);
+    SpawnBurst({player.pos.x, player.pos.y - 20}, {242, 193, 78, 255}, 24, 150, 120);
+    shake = 6;
 
-    if (bossDefeated >= (int)level.bossTriggers.size()) {
+    if (actIndex >= 5) {
         victory = true;
-        scene = Scene::Clear;
-        clearTimer = 0;
-        audio.StopMusic();
-        audio.PlayJingle(audio.victory, 0.9f);
-        // Keep the final battlefield: boss wreck, player, particles and explosions.
-        boss.active = false;
-        boss.dying = true;
-        boss.dead = false;
-        shake = 0;
+        StartDialogue(VictoryLines(), Scene::Clear);
     } else {
-        player.hp = std::min(player.maxHp, player.hp + 2);
-        audio.Play(audio.clearSfx, 1.0f, 0.6f);
-        SpawnBurst({player.pos.x, player.pos.y - 20}, {242, 193, 78, 255}, 24, 150, 120);
-        shake = 6;
+        pendingAct = actIndex + 1;
+        StartDialogue(ActOutroLines(actIndex), Scene::ActCard);
     }
 }
 
@@ -687,7 +746,12 @@ void Game::UpdateClear(float dt)
     particles.clear();
     booms.clear();
     if (victory) {
-        ShowActCard(7, Scene::Menu);
+        if (skipStory) {
+            ShowActCard(7, Scene::Menu);
+        } else {
+            StartDialogue(EpilogueLines(), Scene::Menu);
+            ShowActCard(7, Scene::Dialogue);
+        }
     } else {
         scene = Scene::Menu;
         menuIndex = 0;
@@ -703,6 +767,7 @@ void Game::Draw()
         case Scene::Settings: DrawSettings(); break;
         case Scene::Controls: DrawControls(); break;
         case Scene::ActCard: DrawActCard(); break;
+        case Scene::Dialogue: DrawDialogue(); break;
         case Scene::Play: DrawPlay(); break;
         case Scene::Pause: DrawPause(); break;
         case Scene::Clear: DrawClear(); break;
@@ -785,11 +850,12 @@ void Game::DrawControls()
     Text(art, "CONTROLS", (VW - TextW("CONTROLS", 2)) / 2, 38, 2, ACCENT);
     DrawRectangle(96, 60, 288, 1, {90, 78, 110, 255});
 
-    const char* labels[7] = {"MOVE", "JUMP", "SHOOT", "AIM UP", "PAUSE", "GAMEPAD", "BACK"};
-    const char* values[7] = {"A D  OR ARROW KEYS", "SPACE OR Z", "J X K",
-                             "W OR UP", "ESC OR P", "STICK A X START", "ESC OR B"};
-    for (int i = 0; i < 7; i++) {
-        int y = 74 + i * 23;
+    const char* labels[8] = {"MOVE", "JUMP", "SHOOT", "AIM UP", "PAUSE", "DIALOGUE", "GAMEPAD", "BACK"};
+    const char* values[8] = {"A D  OR ARROW KEYS", "SPACE OR Z", "J X K",
+                             "W OR UP", "ESC OR P", "ENTER OR J X",
+                             "STICK A X START", "ESC OR B"};
+    for (int i = 0; i < 8; i++) {
+        int y = 72 + i * 21;
         Text(art, labels[i], 80, (float)y, 1, ACCENT);
         Text(art, values[i], 196, (float)y, 1, {230, 230, 240, 255});
     }
@@ -832,6 +898,15 @@ void Game::DrawWorld()
     for (auto& cp : level.checkpoints) {
         Color tint = cp.x <= checkpoint.x ? Color{255, 250, 190, 255} : WHITE;
         DrawTexture(art.flag, (int)(cp.x - 8), (int)(cp.y - 34), tint);
+    }
+
+    if (level.hasExit) {
+        float ex = level.exitPos.x, ey = level.exitPos.y;
+        int alpha = 110 + (int)(sinf(timer * 4.0f) * 70);
+        DrawRectangle((int)ex - 1, (int)ey - 52, 3, 52,
+                      {242, 193, 78, (unsigned char)std::clamp(alpha, 40, 190)});
+        DrawTriangle({ex - 6, ey - 52}, {ex + 6, ey - 52}, {ex, ey - 64}, ACCENT);
+        Text(art, "EXIT", ex - TextW("EXIT", 1) / 2, ey - 78, 1, ACCENT);
     }
 
     for (auto& e : enemies) e.Draw(art);
@@ -950,9 +1025,22 @@ void Game::DrawHud()
         DrawTexture(art.hudTry, 10 + i * 13, 24, c);
     }
 
+    if (actIndex >= 1 && actIndex <= 5) {
+        char label[48];
+        snprintf(label, sizeof(label), "ACT %s - %s", ACT_NUMBERS[actIndex], ACT_TITLES[actIndex]);
+        Text(art, label, VW - TextW(label, 1) - 10, 8, 1, {170, 164, 188, 255});
+    }
+
     if (bossFight && boss.active && !boss.dead && !boss.dying) {
         float ratio = std::clamp(boss.hp / boss.maxHp, 0.0f, 1.0f);
         int x = 120, y = 250, w = 240, h = 9;
+        const char* bossName = boss.type == BossType::Gunship ? "SKUA"
+                             : boss.type == BossType::Tank ? "BULWARK"
+                             : boss.type == BossType::Walker ? "LANCER" : "IRON MAMMOTH";
+        int nameW = TextW(bossName, 1);
+        int nameX = x + (w - nameW) / 2;
+        DrawRectangle(nameX - 4, y - 14, nameW + 8, 11, {8, 8, 12, 210});
+        Text(art, bossName, nameX, y - 13, 1, ACCENT);
         DrawRectangle(x - 2, y - 2, w + 4, h + 4, {8, 8, 12, 220});
         DrawRectangleLinesEx({(float)x - 2, (float)y - 2, (float)w + 4, (float)h + 4}, 1, ACCENT);
         DrawRectangle(x, y, (int)(w * ratio), h, {206, 52, 46, 255});

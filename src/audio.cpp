@@ -3,6 +3,7 @@
 #include "paths.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 static Sound LoadSfx(const char* name, bool& ok)
 {
@@ -23,6 +24,47 @@ static Sound LoadJingle(const char* name, bool& ok)
         TraceLog(LOG_WARNING, "IRON TIDE: missing jingle %s.ogg", name);
         ok = false;
     }
+    return s;
+}
+
+// Short procedural blips, one timbre per speaking character. Rook sits low and
+// flat like a Sans-style voice; the rest vary the waveform and base pitch.
+static Sound MakeVoice(float freq, float dur, int shape, float slide, float noise)
+{
+    const int rate = 22050;
+    int frames = (int)(dur * rate);
+    Wave w{};
+    w.frameCount = (unsigned)frames;
+    w.sampleRate = rate;
+    w.sampleSize = 16;
+    w.channels = 1;
+    int16_t* data = (int16_t*)MemAlloc((unsigned)(frames * sizeof(int16_t)));
+    unsigned rng = 0x9e3779b9u;
+
+    for (int i = 0; i < frames; i++) {
+        float t = (float)i / rate;
+        float f = freq * (1.0f + slide * (t / dur));
+        float phase = fmodf(t * f, 1.0f);
+        float s = 0;
+        if (shape == 0) s = phase < 0.5f ? 1.0f : -1.0f;
+        else if (shape == 1) s = phase * 2.0f - 1.0f;
+        else if (shape == 2) s = 1.0f - 4.0f * fabsf(phase - 0.5f);
+        else if (shape == 3) s = phase < 0.3f ? 1.0f : -1.0f;
+        else {
+            float phase2 = fmodf(t * f * 1.07f, 1.0f);
+            s = 0.5f * ((phase < 0.5f ? 1.0f : -1.0f) +
+                        (phase2 < 0.5f ? 1.0f : -1.0f));
+        }
+        rng = rng * 1664525u + 1013904223u;
+        float n = ((float)((rng >> 8) & 0xffff) / 32768.0f) - 1.0f;
+        float env = expf(-t * 12.0f) * std::min(1.0f, t * 400.0f) * (1.0f - t / dur);
+        float sample = (s + n * noise) * env * 0.34f;
+        sample = std::clamp(sample, -1.0f, 1.0f);
+        data[i] = (int16_t)(sample * 32767.0f);
+    }
+    w.data = data;
+    Sound s = LoadSoundFromWave(w);
+    UnloadWave(w);
     return s;
 }
 
@@ -51,6 +93,18 @@ void Audio::Load(const Settings& s)
     checkpoint = LoadSfx("checkpoint", ok);
     victory = LoadJingle("victory", ok);
     lose = LoadJingle("lose", ok);
+
+    // Rook, Vale, Mara, Dax, Ilya, Kessler, Warden, Core.
+    voice[(int)Voice::Rook] = MakeVoice(105.0f, 0.055f, 0, -0.08f, 0.02f);
+    voice[(int)Voice::Vale] = MakeVoice(245.0f, 0.045f, 2, 0.02f, 0.00f);
+    voice[(int)Voice::Mara] = MakeVoice(205.0f, 0.050f, 0, -0.05f, 0.01f);
+    voice[(int)Voice::Dax] = MakeVoice(82.0f, 0.070f, 1, -0.12f, 0.03f);
+    voice[(int)Voice::Ilya] = MakeVoice(300.0f, 0.040f, 3, 0.03f, 0.00f);
+    voice[(int)Voice::Kessler] = MakeVoice(64.0f, 0.085f, 0, -0.18f, 0.05f);
+    voice[(int)Voice::Warden] = MakeVoice(138.0f, 0.065f, 4, -0.06f, 0.02f);
+    voice[(int)Voice::Core] = MakeVoice(92.0f, 0.075f, 1, 0.05f, 0.08f);
+    for (Sound& v : voice)
+        if (v.frameCount == 0) ok = false;
 
     music = LoadMusicStream(Asset("audio/battle_loop.ogg").c_str());
     if (music.frameCount == 0) {
@@ -87,6 +141,7 @@ void Audio::Unload()
     UnloadSound(checkpoint);
     UnloadSound(victory);
     UnloadSound(lose);
+    for (Sound& v : voice) UnloadSound(v);
     CloseAudioDevice();
     ready = false;
 }
@@ -106,6 +161,14 @@ void Audio::Play(Sound s, float pitch, float volume)
     SetSoundPitch(s, pitch);
     SetSoundVolume(s, volume * sfxVol);
     PlaySound(s);
+}
+
+void Audio::PlayVoice(int id, float pitch, float volume)
+{
+    if (!ready || id < 0 || id >= 8 || voice[id].frameCount == 0 || sfxVol <= 0.001f) return;
+    SetSoundPitch(voice[id], pitch);
+    SetSoundVolume(voice[id], volume * sfxVol);
+    PlaySound(voice[id]);
 }
 
 void Audio::PlayJingle(Sound s, float volume)

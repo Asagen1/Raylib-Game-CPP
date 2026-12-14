@@ -2,7 +2,7 @@
 #include "art.hpp"
 #include <cstring>
 
-static const char* ORDER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-/'!? ";
+static const char* ORDER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-/'!? ,\"";
 static const Color ACCENT = {242, 193, 78, 255};
 
 int TextW(const char* s, int scale)
@@ -16,7 +16,7 @@ void Text(const Art& a, const char* s, float x, float y, int scale, Color c)
     for (const char* p = s; *p; ++p) {
         char ch = *p;
         if (ch >= 'a' && ch <= 'z') ch -= 32;
-        int idx = 44;
+        int idx = (int)(strchr(ORDER, ' ') - ORDER);
         for (int i = 0; ORDER[i]; ++i) {
             if (ORDER[i] == ch) {
                 idx = i;

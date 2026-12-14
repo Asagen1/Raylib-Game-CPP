@@ -4,6 +4,7 @@
 #include "audio.hpp"
 #include "entities.hpp"
 #include "level.hpp"
+#include <string>
 #include <vector>
 
 constexpr float VW = 480.0f;
@@ -33,8 +34,15 @@ struct Input {
     }
 };
 
-enum class Scene { Menu, Settings, Controls, ActCard, Play, Pause, Clear };
+enum class Scene { Menu, Settings, Controls, ActCard, Dialogue, Play, Pause, Clear };
 enum class BulletKind { Player, Enemy, Missile, Shockwave };
+enum class Voice { Rook, Vale, Mara, Dax, Ilya, Kessler, Warden, Core };
+
+struct DialogueLine {
+    const char* speaker;
+    Voice voice;
+    const char* text;
+};
 
 struct Bullet {
     Vector2 pos{}, vel{};
@@ -78,7 +86,7 @@ struct Game {
     int tries = 3, maxTries = 3;
     float arenaStart = 0;
     bool bossFight = false, quit = false, displayDirty = false;
-    bool victory = false, skipActCards = false;
+    bool victory = false, skipActCards = false, skipStory = false;
     int actIndex = 0;
     float actTimer = 0;
     Scene actNext = Scene::Play;
@@ -87,10 +95,22 @@ struct Game {
     size_t nextCheckpoint = 0;
     std::vector<char> enemyDead;
     std::vector<char> enemyDeadCommitted;
+    bool exitTriggered = false;
+    bool checkpointTalkPlayed = false;
+
+    std::vector<DialogueLine> dialogueLines;
+    std::vector<std::string> dialogueWrapped;
+    int dialogueIndex = 0, dialogueLength = 0, dialogueVoiced = 0;
+    float dialogueChars = 0, dialogueDelay = 0;
+    Scene dialogueNext = Scene::Play;
+    bool startBossAfterDialogue = false;
+    int pendingAct = 0;
 
     bool Init();
     void Shutdown();
     void StartGame();
+    void BeginAct(int act);
+    void StartBossFight();
     void BuildEnemies();
     void Respawn();
     void Update(float dt, Input in);
@@ -103,6 +123,7 @@ struct Game {
     void UpdatePlay(float dt, Input& in);
     void UpdatePause(float dt, Input& in);
     void UpdateClear(float dt);
+    void UpdateDialogue(float dt, Input& in);
     void DrawMenu();
     void DrawSettings();
     void DrawControls();
@@ -110,12 +131,17 @@ struct Game {
     void DrawPlay();
     void DrawPause();
     void DrawClear();
+    void DrawDialogue();
     void DrawWorld();
     void DrawHud();
     void ShowActCard(int act, Scene next);
     void LoseGame();
     void KillPlayer();
     void OnBossDefeated();
+
+    void StartDialogue(const std::vector<DialogueLine>& lines, Scene next);
+    void PrepareDialogueLine();
+    void FinishDialogue();
 
     void SpawnBullet(Vector2 pos, Vector2 vel, int damage, BulletKind kind, bool fromPlayer, float gravity = 0);
     void SpawnBoom(Vector2 pos, float scale = 1, bool flash = false);
@@ -127,3 +153,9 @@ struct Game {
     void ApplyDisplay();
     void ChangeVolume(int index, int delta);
 };
+
+std::vector<DialogueLine> ActIntroLines(int act);
+std::vector<DialogueLine> ActOutroLines(int act);
+std::vector<DialogueLine> CheckpointLines(int act);
+std::vector<DialogueLine> VictoryLines();
+std::vector<DialogueLine> EpilogueLines();

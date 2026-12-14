@@ -1,144 +1,155 @@
-"""Builds assets/level.txt: four segments, four boss arenas, reachable platforms."""
-import math
+"""Builds assets/levels/act1..5.txt: one arena per act, with checks.
+
+Act I is the shore run. Acts II-V are self-contained boss arenas with their
+own tile theme, platform layout, and decor. Run after editing any layout:
+
+    python tools/make_level.py
+"""
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-W, H = 390, 17
-ARENAS = (90, 180, 270, 360)
-PITS = ((58, 61), (148, 151), (238, 241), (328, 331))
-
-grid = [["." for _ in range(W)] for _ in range(H)]
+H = 17
+ARENA_W = 30
+SOLID_CHARS = "#M=CH|"
 
 
-def fill(x0, x1, y0, y1, ch):
+def blank(w, h=H):
+    return [["." for _ in range(w)] for _ in range(h)]
+
+
+def fill(g, x0, x1, y0, y1, ch):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
-            if 0 <= x < W and 0 <= y < H:
-                grid[y][x] = ch
+            if 0 <= x < len(g[0]) and 0 <= y < len(g):
+                g[y][x] = ch
 
 
-def put(x, y, ch):
-    grid[y][x] = ch
+def put(g, x, y, ch):
+    g[y][x] = ch
 
 
-def platform(x0, x1, row):
-    fill(x0, x1, row, row, "=")
+def platform(g, x0, x1, row, ch="="):
+    fill(g, x0, x1, row, row, ch)
 
 
-# ground, arena steel floors, walls
-fill(0, W - 1, 14, 16, "#")
-for a in ARENAS:
-    fill(a, a + 29, 14, 16, "M")
-fill(W - 2, W - 1, 0, 13, "M")
-
-# pits, each crossed by a low bridge
-for p0, p1 in PITS:
-    fill(p0, p1, 14, 16, ".")
-    fill(p0 - 2, p1 + 2, 12, 12, "=")
-
-# ---- reachable platform chains (each step <= 3 tiles up / short gap) ----
-# segment 0
-platform(18, 23, 10)
-platform(26, 30, 9)
-platform(36, 39, 10)
-platform(44, 48, 10)
-platform(50, 54, 8)
-platform(68, 72, 10)
-platform(74, 78, 9)
-
-# segment 1
-platform(126, 130, 10)
-platform(132, 136, 8)
-platform(140, 144, 10)
-platform(158, 162, 9)
-platform(166, 170, 10)
-
-# segment 2
-platform(216, 219, 10)
-platform(224, 228, 10)
-platform(230, 234, 8)
-platform(250, 254, 10)
-platform(256, 260, 9)
-
-# segment 3
-platform(306, 310, 10)
-platform(312, 316, 9)
-platform(322, 325, 10)
-platform(340, 344, 10)
-platform(346, 350, 8)
-
-# arena dodge ledges (left side of each arena)
-for a in ARENAS:
-    platform(a + 2, a + 5, 10)
-    platform(a + 7, a + 10, 10)
-
-# crates were removed: the ground lanes stay clear for the player and enemies.
-
-# decor
-for x in (12, 42, 72, 86, 124, 156, 176, 212, 248, 268, 302, 336, 358):
-    put(x, 13, "b")
-for x in (54, 55, 130, 131, 220, 221, 310, 311):
-    put(x, 13, "s")
-
-# player, checkpoints, boss triggers
-put(4, 13, "P")
-for a in ARENAS:
-    put(a - 8, 13, "K")
-    put(a, 13, "B")
-
-# enemies (never inside an arena)
-for x in (14, 40, 52, 66, 84, 126, 136, 156, 174,
-          214, 230, 246, 258, 304, 320, 338, 350):
-    put(x, 13, "G")
-for x, y in ((28, 8), (46, 9), (128, 9), (160, 8), (168, 9),
-             (226, 9), (232, 7), (258, 8),
-             (308, 9), (314, 8), (342, 9), (348, 7)):
-    put(x, y, "T")
-for x, y in ((66, 7), (136, 7), (246, 7), (330, 7)):
-    put(x, y, "D")
+def arena(theme, ground="#", platforms=(), decor=(), pipes=(), hazard=None):
+    g = blank(ARENA_W)
+    fill(g, 0, ARENA_W - 1, 14, 16, ground)
+    for x0, x1, row in platforms:
+        platform(g, x0, x1, row)
+    if hazard:
+        for x in range(hazard[0], hazard[1] + 1):
+            g[14][x] = "H"
+    for x, y0, y1 in pipes:
+        fill(g, x, x, y0, y1, "|")
+    for x, ch in decor:
+        put(g, x, 13, ch)
+    put(g, 3, 13, "P")
+    return g
 
 
-# ---------------------------------------------------------------- validation
+def make_act1():
+    w = 68
+    g = blank(w)
+    fill(g, 0, w - 1, 14, 16, "#")
 
-def solid(x, y):
-    if x < 0 or x >= W or y >= H:
+    # Two breaches in the shore, each crossed by a jump-up bridge.
+    for x0, x1 in ((22, 25), (46, 49)):
+        fill(g, x0, x1, 14, 16, ".")
+        platform(g, x0 - 2, x1 + 2, 12)
+
+    # Airfield apron.
+    fill(g, 58, w - 1, 14, 16, "M")
+
+    # Reachable platform chain, never low enough to clip a walking grunt.
+    platform(g, 10, 14, 11)
+    platform(g, 17, 20, 10)
+    platform(g, 28, 33, 11)
+    platform(g, 36, 40, 10)
+    platform(g, 52, 57, 11)
+    platform(g, 59, 62, 10)
+
+    for x, ch in ((6, "b"), (27, "b"), (42, "b"), (57, "b"),
+                  (33, "s"), (51, "s")):
+        put(g, x, 13, ch)
+
+    put(g, 4, 13, "P")
+    put(g, 34, 13, "K")
+    put(g, 65, 13, "E")
+
+    for x in (9, 16, 35, 42, 58, 62):
+        put(g, x, 13, "G")
+    for x, y in ((12, 10), (30, 10), (54, 10), (60, 9)):
+        put(g, x, y, "T")
+    for x, y in ((19, 7), (37, 7), (61, 7)):
+        put(g, x, y, "D")
+    return g
+
+
+def build():
+    maps = {}
+    maps[1] = make_act1()
+
+    # II - The Sky Bleeds: open metal deck, three dodge ledges.
+    maps[2] = arena(1, ground="M", platforms=((3, 7, 10), (13, 17, 10), (23, 27, 10)),
+                    decor=((5, "s"), (25, "b")))
+
+    # III - The Foundry: low side catwalks and a hot centre line.
+    maps[3] = arena(2, ground="#", platforms=((3, 7, 11), (13, 17, 10), (23, 27, 11)),
+                    decor=((6, "b"), (24, "s")), hazard=(13, 17))
+
+    # IV - The Long March: stepped causeway ledges climbing over the gate.
+    maps[4] = arena(3, ground="#",
+                    platforms=((3, 7, 11), (11, 15, 10), (18, 22, 9), (24, 28, 10)),
+                    decor=((5, "s"), (27, "b")))
+
+    # V - The Iron Mammoth: core fortress, pipe cover and a hazard seam.
+    maps[5] = arena(4, ground="M",
+                    platforms=((3, 7, 10), (12, 18, 9), (23, 27, 10)),
+                    decor=((6, "b"), (24, "s")), pipes=((2, 10, 13), (27, 10, 13)),
+                    hazard=(13, 17))
+    return maps
+
+
+def solid(g, x, y):
+    if x < 0 or x >= len(g[0]) or y >= len(g):
         return True
     if y < 0:
         return False
-    return grid[y][x] in "#M=C"
+    return g[y][x] in SOLID_CHARS
 
 
-def surfaces():
-    """Return (x0, x1, top) runs the player can stand on."""
+def surfaces(g):
+    """Return (x0, x1, top_y) runs the player can stand on."""
     out = []
-    # ground runs (top row 14) excluding pits
+    w = len(g[0])
+    # Ground row (top of the floor).
     x = 0
-    while x < W:
-        if solid(x, 14) and not solid(x, 13) or grid[14][x] in "#M":
+    while x < w:
+        if g[14][x] in "#MHC" and not solid(g, x, 13):
             x0 = x
-            while x + 1 < W and grid[14][x + 1] in "#M" and not solid(x + 1, 13):
+            while (x + 1 < w and g[14][x + 1] in "#MHC"
+                   and not solid(g, x + 1, 13)):
                 x += 1
             out.append((x0, x, 14 * 16))
         x += 1
-    # platforms
+    # One-way style platforms.
     for y in range(H):
         x = 0
-        while x < W:
-            if grid[y][x] == "=":
+        while x < w:
+            if g[y][x] == "=":
                 x0 = x
-                while x + 1 < W and grid[y][x + 1] == "=":
+                while x + 1 < w and g[y][x + 1] == "=":
                     x += 1
                 out.append((x0, x, y * 16))
             x += 1
     return out
 
 
-def reachable(surf, launch, landing):
-    """Can we jump from launch to landing?"""
+def reachable(launch, landing):
     if landing[2] >= launch[2]:
         return False
-    drop = launch[2] - landing[2]
-    if drop > 72:
+    if launch[2] - landing[2] > 72:
         return False
     if landing[0] <= launch[1] + 7 and landing[1] >= launch[0] - 7:
         return True
@@ -146,13 +157,11 @@ def reachable(surf, launch, landing):
     return gap * 16 <= 112
 
 
-def validate():
-    surfs = surfaces()
-    ground = [s for s in surfs if s[2] == 14 * 16]
-    reach = set()
-    for i, s in enumerate(surfs):
-        if s[2] == 14 * 16:
-            reach.add(i)
+def validate(name, g):
+    w = len(g[0])
+    surfs = surfaces(g)
+    ground_count = sum(1 for s in surfs if s[2] == 14 * 16)
+    reach = {i for i, s in enumerate(surfs) if s[2] == 14 * 16}
     changed = True
     while changed:
         changed = False
@@ -160,32 +169,48 @@ def validate():
             if j in reach:
                 continue
             for i in reach:
-                if reachable(surfs, surfs[i], land):
+                if reachable(surfs[i], land):
                     reach.add(j)
                     changed = True
                     break
-    bad = [s for i, s in enumerate(surfs) if i not in reach and s[2] != 14 * 16]
-    bad = [s for s in bad if s[2] not in (14 * 16,)]
+    bad = [s for i, s in enumerate(surfs)
+           if i not in reach and s[2] != 14 * 16]
     if bad:
-        print("UNREACHABLE platforms:", bad)
+        print(f"{name}: UNREACHABLE platforms {bad}")
     else:
-        print("platform check: all", len(surfs) - len(ground), "platforms reachable")
+        print(f"{name}: all {len(surfs) - ground_count} platforms reachable")
+
     for y in range(H):
-        for x in range(W):
-            if grid[y][x] == "G":
-                for yy in (y - 2, y - 1):
-                    if solid(x, yy):
-                        print("GRUNT clips a low platform at", x, yy)
-    for x, y in ((x, y) for y in range(H) for x in range(W) if grid[y][x] == "T"):
-        if solid(x, y):
-            print("TURRET inside solid at", x, y)
-        if not solid(x, y + 1):
-            print("TURRET floating at", x, y)
+        for x in range(w):
+            ch = g[y][x]
+            if ch in "PKE":
+                if solid(g, x, 13) or not solid(g, x, 14):
+                    print(f"{name}: {ch} not standing on ground at {x},{y}")
+            elif ch == "G":
+                if solid(g, x, 13) or not solid(g, x, 14):
+                    print(f"{name}: grunt not standing on ground at {x},{y}")
+                for yy in (y - 1, y - 2):
+                    if solid(g, x, yy):
+                        print(f"{name}: grunt clips overhead at {x},{yy}")
+            elif ch == "T":
+                if solid(g, x, y):
+                    print(f"{name}: turret inside solid at {x},{y}")
+                if not solid(g, x, y + 1):
+                    print(f"{name}: turret floating at {x},{y}")
+            elif ch == "D":
+                if solid(g, x, y):
+                    print(f"{name}: drone inside solid at {x},{y}")
 
 
-validate()
+def write(name, g):
+    path = os.path.join(ROOT, "assets", "levels", name + ".txt")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="\n") as f:
+        f.write("\n".join("".join(row) for row in g) + "\n")
+    print(f"{name}.txt {len(g[0])} x {len(g)}")
+    validate(name, g)
 
-path = os.path.join(ROOT, "assets", "level.txt")
-with open(path, "w", newline="\n") as f:
-    f.write("\n".join("".join(row) for row in grid) + "\n")
-print("level.txt", W, "x", H)
+
+if __name__ == "__main__":
+    for act, grid in build().items():
+        write(f"act{act}", grid)
