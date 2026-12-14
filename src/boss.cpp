@@ -253,26 +253,27 @@ void Boss::Update(float dt, Game& g)
     }
 }
 
-void Boss::Draw(const Art& a) const
+void Boss::Draw(const Art& a, int act) const
 {
     if ((!active && !dying) || dead) return;
 
+    int skin = std::clamp(act, 1, 5) - 1;
     float yoff = (state == BossState::StompWind && type != BossType::Gunship) ? -4.0f
                : (state == BossState::Stomp ? 2.0f : 0.0f);
     Color tint = flash > 0 ? Color{255, 148, 148, 255} : WHITE;
 
-    const Texture2D* tex = &a.bossMammoth;
+    const Texture2D* tex = &a.bossMammoth[skin];
     float ox = 85, oy = 132;
     if (type == BossType::Gunship) {
-        tex = &a.bossGunship;
+        tex = &a.bossGunship[skin];
         ox = 80;
         oy = 92;
     } else if (type == BossType::Tank) {
-        tex = &a.bossTank;
+        tex = &a.bossTank[skin];
         ox = 75;
         oy = 94;
     } else if (type == BossType::Walker) {
-        tex = &a.bossWalker;
+        tex = &a.bossWalker[skin];
         ox = 75;
         oy = 128;
     }

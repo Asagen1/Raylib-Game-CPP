@@ -60,6 +60,148 @@ C = {
     "ORANGE": (240, 140, 52, 255),
 }
 
+# Per-act skins. The silhouettes stay identical; armor, plating, visors, steel,
+# cockpit glass, and engine glow are palette-swapped into a separate PNG set.
+SKINS = {
+    2: {  # The Sky Bleeds - storm blue
+        "armor": (58, 102, 180, 255),
+        "armor_light": (112, 170, 240, 255),
+        "armor_dark": (32, 58, 112, 255),
+        "armor_darker": (22, 40, 80, 255),
+        "plate": (60, 92, 132, 255),
+        "plate_light": (110, 155, 200, 255),
+        "plate_dark": (34, 54, 82, 255),
+        "plate_mid": (52, 78, 108, 255),
+        "visor": (190, 246, 255, 255),
+        "visor_dark": (68, 146, 190, 255),
+        "steel": (106, 126, 152, 255),
+        "steel_light": (176, 202, 228, 255),
+        "steel_dark": (54, 70, 92, 255),
+        "steel_darker": (30, 42, 58, 255),
+        "glass": (10, 20, 32, 255),
+        "leather": (46, 62, 86, 255),
+        "face": (76, 94, 118, 255),
+        "glow_light": (220, 250, 255, 255),
+        "glow": (110, 210, 255, 255),
+        "glow_dark": (54, 140, 200, 255),
+        "glow_darker": (24, 70, 120, 255),
+    },
+    3: {  # The Foundry - ember and rust
+        "armor": (214, 94, 40, 255),
+        "armor_light": (255, 174, 84, 255),
+        "armor_dark": (132, 50, 30, 255),
+        "armor_darker": (96, 36, 24, 255),
+        "plate": (146, 90, 48, 255),
+        "plate_light": (210, 150, 86, 255),
+        "plate_dark": (92, 52, 32, 255),
+        "plate_mid": (124, 78, 46, 255),
+        "visor": (255, 224, 120, 255),
+        "visor_dark": (182, 120, 44, 255),
+        "steel": (134, 122, 108, 255),
+        "steel_light": (204, 192, 170, 255),
+        "steel_dark": (82, 70, 58, 255),
+        "steel_darker": (50, 42, 36, 255),
+        "glass": (28, 18, 16, 255),
+        "leather": (100, 62, 38, 255),
+        "face": (112, 74, 48, 255),
+        "glow_light": (255, 244, 168, 255),
+        "glow": (255, 176, 48, 255),
+        "glow_dark": (238, 92, 38, 255),
+        "glow_darker": (150, 34, 30, 255),
+    },
+    4: {  # The Long March - drowned teal
+        "armor": (46, 122, 108, 255),
+        "armor_light": (112, 214, 184, 255),
+        "armor_dark": (26, 74, 66, 255),
+        "armor_darker": (16, 52, 48, 255),
+        "plate": (48, 104, 82, 255),
+        "plate_light": (96, 174, 132, 255),
+        "plate_dark": (26, 62, 50, 255),
+        "plate_mid": (42, 86, 72, 255),
+        "visor": (154, 248, 226, 255),
+        "visor_dark": (54, 152, 136, 255),
+        "steel": (102, 132, 132, 255),
+        "steel_light": (168, 208, 202, 255),
+        "steel_dark": (54, 78, 80, 255),
+        "steel_darker": (30, 46, 50, 255),
+        "glass": (8, 24, 24, 255),
+        "leather": (44, 76, 66, 255),
+        "face": (72, 104, 96, 255),
+        "glow_light": (200, 255, 246, 255),
+        "glow": (96, 224, 210, 255),
+        "glow_dark": (42, 145, 135, 255),
+        "glow_darker": (20, 74, 72, 255),
+    },
+    5: {  # The Iron Mammoth - abyssal core
+        "armor": (196, 58, 128, 255),
+        "armor_light": (255, 128, 198, 255),
+        "armor_dark": (120, 28, 82, 255),
+        "armor_darker": (82, 18, 58, 255),
+        "plate": (90, 58, 116, 255),
+        "plate_light": (148, 102, 178, 255),
+        "plate_dark": (52, 32, 72, 255),
+        "plate_mid": (72, 46, 94, 255),
+        "visor": (255, 130, 220, 255),
+        "visor_dark": (158, 48, 128, 255),
+        "steel": (104, 94, 124, 255),
+        "steel_light": (170, 158, 194, 255),
+        "steel_dark": (58, 50, 78, 255),
+        "steel_darker": (34, 28, 48, 255),
+        "glass": (20, 8, 22, 255),
+        "leather": (68, 44, 78, 255),
+        "face": (94, 64, 108, 255),
+        "glow_light": (255, 170, 230, 255),
+        "glow": (230, 70, 160, 255),
+        "glow_dark": (170, 34, 118, 255),
+        "glow_darker": (96, 14, 70, 255),
+    },
+}
+
+
+def skin_map(act):
+    p = SKINS.get(act)
+    if not p:
+        return {}
+    return {
+        C["RED"]: p["armor"],
+        C["RED_LIGHT"]: p["armor_light"],
+        C["RED_DARK"]: p["armor_dark"],
+        (120, 34, 44, 255): p["armor_dark"],
+        (104, 28, 40, 255): p["armor_darker"],
+        C["OLIVE"]: p["plate"],
+        C["OLIVE_LIGHT"]: p["plate_light"],
+        C["OLIVE_DARK"]: p["plate_dark"],
+        C["CYAN"]: p["visor"],
+        C["CYAN_DARK"]: p["visor_dark"],
+        C["STEEL"]: p["steel"],
+        C["STEEL_LIGHT"]: p["steel_light"],
+        C["STEEL_DARK"]: p["steel_dark"],
+        C["STEEL_DARKER"]: p["steel_darker"],
+        C["BROWN_DARK"]: p["leather"],
+        C["SKIN_DARK"]: p["face"],
+        (96, 108, 96, 255): p["plate_mid"],
+        (26, 22, 28, 255): p["glass"],
+        (28, 24, 30, 255): p["glass"],
+        C["FIRE_Y"]: p["glow_light"],
+        C["FIRE_O"]: p["glow"],
+        C["FIRE_R"]: p["glow_dark"],
+        C["FIRE_D"]: p["glow_darker"],
+    }
+
+
+def recolor(im, act):
+    mapping = skin_map(act)
+    if not mapping:
+        return im.copy()
+    out = im.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            color = px[x, y]
+            if color in mapping:
+                px[x, y] = mapping[color]
+    return out
+
 
 def img(w, h):
     return Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -382,8 +524,9 @@ def draw_grunt(frame):
 
 
 def make_grunt():
-    for frame in ("walk0", "walk1", "shoot"):
-        save(draw_grunt(frame), "grunt_%s.png" % frame)
+    for act in range(1, 6):
+        for frame in ("walk0", "walk1", "shoot"):
+            save(recolor(draw_grunt(frame), act), "grunt_a%d_%s.png" % (act, frame))
 
 
 def make_turret():
@@ -419,7 +562,8 @@ def make_turret():
         rivet(im, x, 7)
         rivet(im, x, 16)
     im = outline(im)
-    save(im, "turret.png")
+    for act in range(1, 6):
+        save(recolor(im, act), "turret_a%d.png" % act)
 
 
 def make_drone():
@@ -435,7 +579,8 @@ def make_drone():
     R(im, 18, 0, 1, 6, C["STEEL_DARK"])
     PX(im, 18, 0, C["RED"])
     im = outline(im)
-    save(im, "drone.png")
+    for act in range(1, 6):
+        save(recolor(im, act), "drone_a%d.png" % act)
 
 
 # ---------------------------------------------------------------- boss
@@ -543,7 +688,8 @@ def make_boss():
     for y in (34, 46, 58):
         rivet(im, 143, y)
     im = outline(im)
-    save(im, "boss_mammoth.png")
+    for act in range(1, 6):
+        save(recolor(im, act), "boss_mammoth_a%d.png" % act)
 
 
 def make_gunship():
@@ -602,7 +748,8 @@ def make_gunship():
         rivet(im, x, 26)
         rivet(im, x, 50)
     im = outline(im)
-    save(im, "boss_gunship.png")
+    for act in range(1, 6):
+        save(recolor(im, act), "boss_gunship_a%d.png" % act)
 
 
 def make_tank():
@@ -660,7 +807,8 @@ def make_tank():
         R(im, x, 60, 4, 4, C["YELLOW"])
 
     im = outline(im)
-    save(im, "boss_tank.png")
+    for act in range(1, 6):
+        save(recolor(im, act), "boss_tank_a%d.png" % act)
 
 
 def make_walker():
@@ -723,7 +871,8 @@ def make_walker():
     R(im, 96, 82, 6, 10, C["STEEL_DARKER"])
 
     im = outline(im)
-    save(im, "boss_walker.png")
+    for act in range(1, 6):
+        save(recolor(im, act), "boss_walker_a%d.png" % act)
 
 
 # ---------------------------------------------------------------- tiles
@@ -1223,13 +1372,13 @@ def previews():
         sheet.alpha_composite(im.resize((im.width * 3, im.height * 3), Image.NEAREST),
                               (x + (i % 8) * 130, y))
     x, y = 10, 180
-    for i, name in enumerate(("grunt_walk0", "grunt_walk1", "grunt_shoot", "turret", "drone")):
+    for i, name in enumerate(("grunt_a1_walk0", "grunt_a1_walk1", "grunt_a1_shoot", "turret_a1", "drone_a1")):
         im = Image.open(os.path.join(ASSETS, name + ".png"))
         sheet.alpha_composite(im.resize((im.width * 3, im.height * 3), Image.NEAREST),
                               (x + (i % 5) * 150, y))
     boss_sheet = img(720, 560)
     R(boss_sheet, 0, 0, 720, 560, (28, 28, 38, 255))
-    for i, name in enumerate(("boss_gunship", "boss_tank", "boss_walker", "boss_mammoth")):
+    for i, name in enumerate(("boss_gunship_a2", "boss_tank_a3", "boss_walker_a4", "boss_mammoth_a5")):
         im = Image.open(os.path.join(ASSETS, name + ".png"))
         boss_sheet.alpha_composite(im.resize((im.width * 2, im.height * 2), Image.NEAREST),
                                    (10 + (i % 2) * 350, 10 + (i // 2) * 275))

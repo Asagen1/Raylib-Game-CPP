@@ -26,15 +26,17 @@ bool Art::Load()
     playerShoot = LoadOne("player_shoot", ok);
     playerAimUp = LoadOne("player_aimup", ok);
 
-    grunt[0] = LoadOne("grunt_walk0", ok);
-    grunt[1] = LoadOne("grunt_walk1", ok);
-    grunt[2] = LoadOne("grunt_shoot", ok);
-    turret = LoadOne("turret", ok);
-    drone = LoadOne("drone", ok);
-    bossGunship = LoadOne("boss_gunship", ok);
-    bossTank = LoadOne("boss_tank", ok);
-    bossWalker = LoadOne("boss_walker", ok);
-    bossMammoth = LoadOne("boss_mammoth", ok);
+    for (int act = 0; act < 5; act++) {
+        grunt[act][0] = LoadOne(TextFormat("grunt_a%d_walk0", act + 1), ok);
+        grunt[act][1] = LoadOne(TextFormat("grunt_a%d_walk1", act + 1), ok);
+        grunt[act][2] = LoadOne(TextFormat("grunt_a%d_shoot", act + 1), ok);
+        turret[act] = LoadOne(TextFormat("turret_a%d", act + 1), ok);
+        drone[act] = LoadOne(TextFormat("drone_a%d", act + 1), ok);
+        bossGunship[act] = LoadOne(TextFormat("boss_gunship_a%d", act + 1), ok);
+        bossTank[act] = LoadOne(TextFormat("boss_tank_a%d", act + 1), ok);
+        bossWalker[act] = LoadOne(TextFormat("boss_walker_a%d", act + 1), ok);
+        bossMammoth[act] = LoadOne(TextFormat("boss_mammoth_a%d", act + 1), ok);
+    }
 
     tileGrass = LoadOne("tile_grass", ok);
     tileDirt = LoadOne("tile_dirt", ok);
@@ -78,13 +80,14 @@ void Art::Unload()
     UnloadTexture(playerJump);
     UnloadTexture(playerShoot);
     UnloadTexture(playerAimUp);
-    for (auto& t : grunt) UnloadTexture(t);
-    UnloadTexture(turret);
-    UnloadTexture(drone);
-    UnloadTexture(bossGunship);
-    UnloadTexture(bossTank);
-    UnloadTexture(bossWalker);
-    UnloadTexture(bossMammoth);
+    for (auto& skin : grunt)
+        for (auto& t : skin) UnloadTexture(t);
+    for (auto& t : turret) UnloadTexture(t);
+    for (auto& t : drone) UnloadTexture(t);
+    for (auto& t : bossGunship) UnloadTexture(t);
+    for (auto& t : bossTank) UnloadTexture(t);
+    for (auto& t : bossWalker) UnloadTexture(t);
+    for (auto& t : bossMammoth) UnloadTexture(t);
     UnloadTexture(tileGrass);
     UnloadTexture(tileDirt);
     UnloadTexture(tileMetal);

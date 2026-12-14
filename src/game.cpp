@@ -20,17 +20,6 @@ static const char* ACT_LEVELS[6] = {"", "levels/act1.txt", "levels/act2.txt",
                                     "levels/act5.txt"};
 static const int ACT_THEMES[6] = {0, 0, 1, 2, 3, 4};
 
-static Color EnemySkin(int act)
-{
-    switch (act) {
-        case 2: return {180, 210, 255, 255};  // storm blue
-        case 3: return {255, 200, 150, 255};  // foundry ember
-        case 4: return {170, 235, 215, 255};  // drowned teal
-        case 5: return {255, 160, 160, 255};  // core red
-        default: return WHITE;                // shore rust
-    }
-}
-
 static float Clampf(float v, float lo, float hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -905,9 +894,8 @@ void Game::DrawWorld()
         Text(art, "EXIT", ex - TextW("EXIT", 1) / 2, ey - 78, 1, ACCENT);
     }
 
-    Color enemySkin = EnemySkin(actIndex);
-    for (auto& e : enemies) e.Draw(art, enemySkin);
-    if (boss.active || boss.dying) boss.Draw(art);
+    for (auto& e : enemies) e.Draw(art, actIndex);
+    if (boss.active || boss.dying) boss.Draw(art, actIndex);
     player.Draw(art);
 
     for (auto& b : bullets) {

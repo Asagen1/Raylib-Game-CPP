@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "ui.hpp"
+#include <algorithm>
 #include <cmath>
 
 static Vector2 AimAt(Vector2 from, Vector2 to, float speed)
@@ -80,16 +81,17 @@ void Enemy::Update(float dt, Game& g)
     }
 }
 
-void Enemy::Draw(const Art& a, Color skin) const
+void Enemy::Draw(const Art& a, int act) const
 {
     if (!alive || !active) return;
-    Color tint = flash > 0 ? Color{255, 140, 140, 255} : skin;
+    int skin = std::clamp(act, 1, 5) - 1;
+    Color tint = flash > 0 ? Color{255, 140, 140, 255} : WHITE;
     if (type == EnemyType::Grunt) {
         int frame = (timer < 0.3f) ? 2 : ((int)(anim * 6) % 2);
-        Sprite(a.grunt[frame], pos.x - 17, pos.y - 42, facingRight, tint);
+        Sprite(a.grunt[skin][frame], pos.x - 17, pos.y - 42, facingRight, tint);
     } else if (type == EnemyType::Turret) {
-        Sprite(a.turret, pos.x - 20, pos.y - 34, facingRight, tint);
+        Sprite(a.turret[skin], pos.x - 20, pos.y - 34, facingRight, tint);
     } else {
-        Sprite(a.drone, pos.x - 19, pos.y - 10, facingRight, tint);
+        Sprite(a.drone[skin], pos.x - 19, pos.y - 10, facingRight, tint);
     }
 }

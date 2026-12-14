@@ -28,7 +28,7 @@ struct Enemy {
 
     Rectangle Hitbox() const;
     void Update(float dt, Game& g);
-    void Draw(const Art& a, Color tint) const;
+    void Draw(const Art& a, int act) const;
 };
 
 enum class BossState { Idle, StompWind, Stomp, Burst, Missiles, LaserWind, Laser, Dying };
@@ -47,5 +47,5 @@ struct Boss {
     Rectangle Core() const;
     void Reset(BossType t, Vector2 p, float arena);
     void Update(float dt, Game& g);
-    void Draw(const Art& a) const;
+    void Draw(const Art& a, int act) const;
 };
