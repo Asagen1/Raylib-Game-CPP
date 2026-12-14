@@ -5,6 +5,17 @@ A one-stage 2D run-and-gun in C++17 with raylib. Pixel art at a fixed
 You start on a main menu, fight through a jungle/industrial stage, and clear
 the level by destroying the boss mech.
 
+| Menu | Play |
+| --- | --- |
+| ![Main menu](docs/menu.png) | ![Gameplay](docs/play.png) |
+
+| Boss | Clear |
+| --- | --- |
+| ![Boss fight](docs/boss.png) | ![Clear](docs/clear.png) |
+
+More: [settings](docs/settings.png), [pause](docs/pause.png),
+[mid-stage](docs/mid.png), [pit](docs/pit.png).
+
 ## Build
 
 Requirements: Windows, [w64devkit](https://github.com/skeeto/w64devkit)
