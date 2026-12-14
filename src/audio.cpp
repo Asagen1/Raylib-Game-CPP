@@ -1,11 +1,13 @@
 #include "audio.hpp"
 #include "game.hpp"
+#include "paths.hpp"
 #include <algorithm>
 #include <cmath>
 
 static Sound LoadSfx(const char* name, bool& ok)
 {
-    Sound s = LoadSound(TextFormat("assets/audio/%s.wav", name));
+    std::string path = Asset(TextFormat("audio/%s.wav", name));
+    Sound s = LoadSound(path.c_str());
     if (s.frameCount == 0) {
         TraceLog(LOG_WARNING, "IRON TIDE: missing sound %s.wav", name);
         ok = false;
@@ -37,7 +39,7 @@ void Audio::Load(const Settings& s)
     laser = LoadSfx("laser", ok);
     checkpoint = LoadSfx("checkpoint", ok);
 
-    music = LoadMusicStream("assets/audio/battle_loop.ogg");
+    music = LoadMusicStream(Asset("audio/battle_loop.ogg").c_str());
     if (music.frameCount == 0) {
         TraceLog(LOG_WARNING, "IRON TIDE: missing battle_loop.ogg");
     } else {

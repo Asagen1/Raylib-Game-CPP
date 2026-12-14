@@ -1,8 +1,10 @@
 #include "art.hpp"
+#include "paths.hpp"
 
 static Texture2D LoadOne(const char* name, bool& ok)
 {
-    Texture2D t = LoadTexture(TextFormat("assets/%s.png", name));
+    std::string path = Asset(TextFormat("%s.png", name));
+    Texture2D t = LoadTexture(path.c_str());
     if (t.id == 0) {
         TraceLog(LOG_WARNING, "IRON TIDE: missing asset %s.png", name);
         ok = false;

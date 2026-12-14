@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "ui.hpp"
+#include "paths.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -24,7 +25,7 @@ bool Game::Init()
         return false;
     }
     audio.Load(settings);
-    if (!level.Load("assets/level.txt")) {
+    if (!level.Load(Asset("level.txt").c_str())) {
         TraceLog(LOG_ERROR, "IRON TIDE: level.txt missing, run tools/make_level.py");
         return false;
     }
@@ -47,7 +48,7 @@ void Game::Shutdown()
 
 void Game::LoadSettings()
 {
-    std::ifstream f("settings.cfg");
+    std::ifstream f(SettingsPath());
     std::string line;
     while (std::getline(f, line)) {
         auto eq = line.find('=');
@@ -69,7 +70,7 @@ void Game::LoadSettings()
 
 void Game::SaveSettings()
 {
-    std::ofstream f("settings.cfg");
+    std::ofstream f(SettingsPath());
     f << "fullscreen=" << (settings.fullscreen ? 1 : 0) << "\n";
     f << "scale=" << settings.scale << "\n";
     f << "shake=" << (settings.shake ? 1 : 0) << "\n";

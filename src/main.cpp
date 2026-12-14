@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "paths.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -66,11 +67,12 @@ static void SaveShot(Game& g, const char* name)
     Image shotImage = LoadImageFromTexture(target.texture);
     ImageFlipVertical(&shotImage);
     ImageResizeNN(&shotImage, (int)VW * 3, (int)VH * 3);
-    ExportImage(shotImage, TextFormat("screens/%s.png", name));
+    std::string out = AssetRoot() + "/../screens/" + name + ".png";
+    ExportImage(shotImage, out.c_str());
     UnloadImage(shotImage);
 
     UnloadRenderTexture(target);
-    TraceLog(LOG_INFO, "IRON TIDE: wrote screens/%s.png", name);
+    TraceLog(LOG_INFO, "IRON TIDE: wrote %s", out.c_str());
 }
 
 static void SetupShot(Game& g, const std::string& name)
@@ -184,6 +186,7 @@ int main(int argc, char** argv)
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(1440, 810, "IRON TIDE");
+    InitAssetRoot();
     SetWindowMinSize(480, 270);
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);

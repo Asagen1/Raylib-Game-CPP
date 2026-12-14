@@ -31,7 +31,9 @@ ninja -C build
 .\build\game.exe
 ```
 
-Run the executable from this directory: asset paths are relative to `assets/`.
+Assets are resolved relative to the executable's folder (or the current
+directory), so double-clicking `build\game.exe` works too. Keep the exe inside
+the project; `settings.cfg` is written next to `assets/`.
 
 ## Controls
 
