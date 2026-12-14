@@ -101,6 +101,9 @@ the pause menu. The panel closes only on Back.
 - Victory and defeat screens keep the frozen battlefield and characters behind
   the text. No gray text boxes; CONGRATULATIONS is large, and both endings have
   dedicated CC0 jingles. The BGM stops for them and restarts at the menu.
+- **Per-act BGM:** each act has its own looping track — lonely shore ambience,
+  storm action, industrial rhythm, war drums, and the final storm. The menu
+  keeps the original battle loop.
 - **Voices:** each speaker has a short synthesized blip with its own waveform
   and base pitch. Rook's is low and flat, in the spirit of a Sans-style text
   voice. No voice files are loaded; the blips are generated in
@@ -174,10 +177,10 @@ and controls close-on-back. It exits non-zero on failure.
 
 ## Scope
 
-Included: five distinct act maps, a shore checkpoint, three enemy types, four
-bosses, seven narrative acts, a speaker-and-line dialogue box with per-character
-voices, menu, pause, settings, controls panel, HUD, tries, victory and defeat
-sequences, keyboard and gamepad.
+Included: five distinct act maps, per-act BGM, a shore checkpoint, three enemy
+types, four bosses, seven narrative acts, a speaker-and-line dialogue box with
+per-character voices, menu, pause, settings, controls panel, HUD, tries,
+victory and defeat sequences, keyboard and gamepad.
 
 Not included: touch controls (the phone app is a remote for the desktop),
 separate level select, progression saves, multiplayer.
@@ -189,8 +192,19 @@ separate level select, progression saves, multiplayer.
 - Sound effects: Juhani Junkala, "The Essential Retro Video Game Sound Effects
   Collection [512 sounds]", CC0, via OpenGameArt and the
   [open-game-sfx-index](https://github.com/Mcamento8/open-game-sfx-index).
-- Music: "8-Bit Battle Loop" by Wolfgang_, CC0, via
-  [OpenGameArt](https://opengameart.org/content/8-bit-battle-loop).
+- Music:
+  - Menu: "8-Bit Battle Loop" by Wolfgang_, CC0, via
+    [OpenGameArt](https://opengameart.org/content/8-bit-battle-loop).
+  - Act I: "A Forgotten World" from *Ambience of a Fallen Age* by Umplix, CC0,
+    via [OpenGameArt](https://opengameart.org/content/ambience-of-a-fallen-age).
+  - Act II: "Energy Storm" by iamoneabe, CC0, via
+    [OpenGameArt](https://opengameart.org/content/energy-storm).
+  - Act III: "Rhythm Factory" by Zane Little Music, CC0, via
+    [OpenGameArt](https://opengameart.org/content/rhythm-factory).
+  - Act IV: "Horde War Drums loop" by William Hector, CC0, via
+    [OpenGameArt](https://opengameart.org/content/horde-war-drums-loop).
+  - Act V: "Eye of the Storm" by Joth, CC0, via
+    [OpenGameArt](https://opengameart.org/content/eye-of-the-storm).
 - Victory fanfare: "Victory Fanfare" by ARoachIFoundOnMyPillow, CC0, via
   [OpenGameArt](https://opengameart.org/content/victory-fanfare).
 - Loss jingle: "Lose Game Short Music Clip" by Robin Lamb, CC0, via

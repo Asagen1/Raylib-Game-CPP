@@ -206,6 +206,7 @@ static int RunSmoke(Game& g)
     g.StartGame();
     check(g.actIndex == 1 && g.scene == Scene::Play, "act1 starts in Play");
     check(g.level.theme == 0 && g.level.hasExit, "act1 shore map and exit");
+    if (g.audio.ready) check(g.audio.currentBgm == BgmAct1, "act1 bgm selected");
 
     // Act I run: move, jump, shoot, then reach the checkpoint and the exit.
     for (int frame = 0; frame < 240; frame++) {
@@ -237,6 +238,7 @@ static int RunSmoke(Game& g)
     for (int act = 2; act <= 5; act++) {
         check(g.actIndex == act && g.scene == Scene::Play, "act advances");
         check(g.boss.active && g.bossFight, "boss active at act start");
+        if (g.audio.ready) check(g.audio.currentBgm == act, "act bgm selected");
         widths[act] = g.level.w;
         themes[act] = g.level.theme;
         g.player.invuln = 999;
@@ -257,6 +259,7 @@ static int RunSmoke(Game& g)
     clearKey.confirmPressed = true;
     g.Update(1.0f / 60.0f, clearKey);
     check(g.scene == Scene::Menu, "victory returns to the menu");
+    if (g.audio.ready) check(g.audio.currentBgm == BgmMenu, "menu bgm after victory");
 
     // Checkpoint-scoped enemy memory.
     g.StartGame();
@@ -379,6 +382,8 @@ static int RunSmoke(Game& g)
     if (g.audio.ready) {
         check(g.audio.voice[(int)Voice::Rook].frameCount > 0, "rook voice synth");
         check(g.audio.voice[(int)Voice::Kessler].frameCount > 0, "kessler voice synth");
+        for (int i = 0; i < BgmCount; i++)
+            check(g.audio.bgm[i].frameCount > 0, "bgm track loaded");
     } else {
         TraceLog(LOG_WARNING, "smoke: audio device unavailable, voice buffers not checked");
     }

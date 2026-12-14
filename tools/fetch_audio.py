@@ -28,7 +28,16 @@ PICKS = {
     "checkpoint": "sfx sounds powerup5",
 }
 
-MUSIC_URL = "https://opengameart.org/sites/default/files/8BitBattleLoop.ogg"
+MENU_MUSIC = "https://opengameart.org/sites/default/files/8BitBattleLoop.ogg"
+
+# CC0 OpenGameArt loops, one per act. Source pages are listed in README credits.
+BGM = {
+    "bgm_act1": "https://opengameart.org/sites/default/files/audio_preview/a_forgotten_world-mp3_0.mp3.ogg",
+    "bgm_act2": "https://opengameart.org/sites/default/files/audio_preview/energystorm.mp3.ogg",
+    "bgm_act3": "https://opengameart.org/sites/default/files/audio_preview/rhythm_factory.mp3.ogg",
+    "bgm_act4": "https://opengameart.org/sites/default/files/audio_preview/horde_war_drums_by_william_hector.wav.ogg",
+    "bgm_act5": "https://opengameart.org/sites/default/files/audio_preview/Eye%20of%20the%20Storm.mp3.ogg",
+}
 
 JINGLES = {
     "victory": "https://opengameart.org/sites/default/files/fanfare1_0.ogg",
@@ -56,8 +65,12 @@ def main():
         path = os.path.join(OUT, name + ext)
         fetch(url, path)
         print("ok", name, os.path.getsize(path))
-    fetch(MUSIC_URL, os.path.join(OUT, "battle_loop.ogg"))
+    fetch(MENU_MUSIC, os.path.join(OUT, "battle_loop.ogg"))
     print("ok battle_loop", os.path.getsize(os.path.join(OUT, "battle_loop.ogg")))
+    for name, url in BGM.items():
+        path = os.path.join(OUT, name + ".ogg")
+        fetch(url, path)
+        print("ok", name, os.path.getsize(path))
     for name, url in JINGLES.items():
         path = os.path.join(OUT, name + ".ogg")
         fetch(url, path)

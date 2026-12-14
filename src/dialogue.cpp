@@ -201,7 +201,7 @@ void Game::FinishDialogue()
             scene = Scene::Menu;
             menuIndex = 0;
             timer = 0;
-            audio.StartMusic();
+            audio.StartMusic(BgmMenu);
         }
         return;
     }
@@ -217,7 +217,7 @@ void Game::FinishDialogue()
     } else if (next == Scene::Menu) {
         menuIndex = 0;
         timer = 0;
-        audio.StartMusic();
+        audio.StartMusic(BgmMenu);
     }
 }
 

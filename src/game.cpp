@@ -164,7 +164,7 @@ void Game::BeginAct(int act)
     shake = 0;
     fade = 1;
     clearTimer = 0;
-    audio.StartMusic();
+    audio.StartMusic(act);
 
     bool hasBoss = act >= 2 && act <= 5;
     if (skipStory) {
@@ -256,7 +256,7 @@ void Game::Respawn()
     camX = Clampf(checkpoint.x - VW * 0.4f, 0, std::max(0.0f, level.w * TILE - VW));
     scene = Scene::Play;
     fade = 1;
-    audio.StartMusic();
+    audio.StartMusic(actIndex);
     if (actIndex >= 2 && actIndex <= 5) StartBossFight();
 }
 
@@ -326,7 +326,7 @@ void Game::ShowActCard(int act, Scene next)
         if (next == Scene::Menu) {
             menuIndex = 0;
             timer = 0;
-            audio.StartMusic();
+            audio.StartMusic(BgmMenu);
         }
         return;
     }
@@ -345,7 +345,7 @@ void Game::UpdateActCard(float dt)
     if (actNext == Scene::Menu) {
         menuIndex = 0;
         timer = 0;
-        audio.StartMusic();
+        audio.StartMusic(BgmMenu);
     }
 }
 
@@ -718,6 +718,7 @@ void Game::UpdatePause(float, Input& in)
             scene = Scene::Menu;
             menuIndex = 0;
             timer = 0;
+            audio.StartMusic(BgmMenu);
         }
     }
 }
@@ -740,6 +741,7 @@ void Game::UpdateClear(float dt)
         if (skipStory) {
             ShowActCard(7, Scene::Menu);
         } else {
+            audio.StartMusic(BgmAct1);
             StartDialogue(EpilogueLines(), Scene::Menu);
             ShowActCard(7, Scene::Dialogue);
         }
@@ -747,7 +749,7 @@ void Game::UpdateClear(float dt)
         scene = Scene::Menu;
         menuIndex = 0;
         timer = 0;
-        audio.StartMusic();
+        audio.StartMusic(BgmMenu);
     }
 }
 

@@ -27,6 +27,15 @@ static Sound LoadJingle(const char* name, bool& ok)
     return s;
 }
 
+static const char* BGM_FILES[BgmCount] = {
+    "audio/battle_loop.ogg",  // menu
+    "audio/bgm_act1.ogg",
+    "audio/bgm_act2.ogg",
+    "audio/bgm_act3.ogg",
+    "audio/bgm_act4.ogg",
+    "audio/bgm_act5.ogg",
+};
+
 // Short procedural blips, one timbre per speaking character. Rook sits low and
 // flat like a Sans-style voice; the rest vary the waveform and base pitch.
 static Sound MakeVoice(float freq, float dur, int shape, float slide, float noise)
@@ -106,12 +115,18 @@ void Audio::Load(const Settings& s)
     for (Sound& v : voice)
         if (v.frameCount == 0) ok = false;
 
-    music = LoadMusicStream(Asset("audio/battle_loop.ogg").c_str());
-    if (music.frameCount == 0) {
-        TraceLog(LOG_WARNING, "IRON TIDE: missing battle_loop.ogg");
-    } else {
-        music.looping = true;
-        PlayMusicStream(music);
+    for (int i = 0; i < BgmCount; i++) {
+        bgm[i] = LoadMusicStream(Asset(BGM_FILES[i]).c_str());
+        if (bgm[i].frameCount == 0) {
+            TraceLog(LOG_WARNING, "IRON TIDE: missing %s", BGM_FILES[i]);
+            ok = false;
+        } else {
+            bgm[i].looping = true;
+        }
+    }
+    if (bgm[BgmMenu].frameCount > 0) {
+        currentBgm = BgmMenu;
+        PlayMusicStream(bgm[currentBgm]);
         musicOn = true;
     }
     Apply(s);
@@ -121,8 +136,10 @@ void Audio::Load(const Settings& s)
 void Audio::Unload()
 {
     if (!ready) return;
-    StopMusicStream(music);
-    UnloadMusicStream(music);
+    for (Music& m : bgm) {
+        StopMusicStream(m);
+        UnloadMusicStream(m);
+    }
     UnloadSound(shoot);
     UnloadSound(enemyShoot);
     UnloadSound(explosion);
@@ -152,7 +169,9 @@ void Audio::Apply(const Settings& s)
     masterVol = master;
     sfxVol = master * (std::clamp(s.sfx, 0, 10) / 10.0f);
     musicVol = master * (std::clamp(s.music, 0, 10) / 10.0f);
-    if (ready && music.frameCount > 0) SetMusicVolume(music, musicVol);
+    if (ready)
+        for (Music& m : bgm)
+            if (m.frameCount > 0) SetMusicVolume(m, musicVol);
 }
 
 void Audio::Play(Sound s, float pitch, float volume)
@@ -181,20 +200,29 @@ void Audio::PlayJingle(Sound s, float volume)
 
 void Audio::StopMusic()
 {
-    if (!ready || !musicOn) return;
-    StopMusicStream(music);
+    if (!ready) return;
+    if (musicOn && currentBgm >= 0 && currentBgm < BgmCount &&
+        bgm[currentBgm].frameCount > 0)
+        StopMusicStream(bgm[currentBgm]);
     musicOn = false;
+    currentBgm = -1;
 }
 
-void Audio::StartMusic()
+void Audio::StartMusic(int track)
 {
-    if (!ready || music.frameCount == 0 || musicOn) return;
-    PlayMusicStream(music);
-    SetMusicVolume(music, musicVol);
+    if (!ready || track < 0 || track >= BgmCount || bgm[track].frameCount == 0) return;
+    if (musicOn && currentBgm == track) return;
+    if (musicOn && currentBgm >= 0 && currentBgm < BgmCount)
+        StopMusicStream(bgm[currentBgm]);
+    currentBgm = track;
+    PlayMusicStream(bgm[currentBgm]);
+    SetMusicVolume(bgm[currentBgm], musicVol);
     musicOn = true;
 }
 
 void Audio::Update()
 {
-    if (ready && musicOn && music.frameCount > 0) UpdateMusicStream(music);
+    if (ready && musicOn && currentBgm >= 0 && currentBgm < BgmCount &&
+        bgm[currentBgm].frameCount > 0)
+        UpdateMusicStream(bgm[currentBgm]);
 }
