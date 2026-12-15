@@ -391,10 +391,11 @@ void Game::DrawDialogue()
     DrawHud();
     DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 76});
 
-    // Two separate beveled panels: a dedicated portrait frame on the left and
-    // a dialogue frame on the right. No purple fills or trim.
+    // Two separate beveled panels: a 136px portrait frame on the left and a
+    // shorter 112px dialogue frame on the right, inset top and bottom. No
+    // purple fills or trim.
     const int px = 14, py = 122, pw = 136, ph = 136;
-    const int tx0 = 156, ty0 = 122, tw = 310, th = 136;
+    const int tx0 = 156, ty0 = 138, tw = 310, th = 112;
     const Color textColor = {240, 234, 220, 255};
     BevelFrame(px, py, pw, ph, {12, 16, 22, 255});
     BevelFrame(tx0, ty0, tw, th, {12, 16, 22, 255});
@@ -415,12 +416,12 @@ void Game::DrawDialogue()
     }
 
     const int tx = tx0 + 14;
-    Text(art, line.speaker, (float)tx, (float)(ty0 + 14), 1, textColor);
-    DrawRectangle(tx, ty0 + 27, 282, 1, {82, 94, 108, 255});
-    DrawRectangle(tx, ty0 + 28, 282, 1, {30, 38, 46, 255});
+    // Speaker name is the 2x pixel header (bigger and bold), same color as
+    // the dialogue body, with no divider line between them.
+    Text(art, line.speaker, (float)tx, (float)(ty0 + 10), 2, textColor);
 
     int shown = (int)dialogueChars;
-    float ty = (float)(ty0 + 36);
+    float ty = (float)(ty0 + 32);
     for (const std::string& wrapped : dialogueWrapped) {
         int n = std::clamp(shown, 0, (int)wrapped.size());
         if (n > 0) {

@@ -1619,92 +1619,37 @@ void Game::DrawClear()
     }
 }
 
-static void DrawMeter(int x, int y, int w, int h, float fill, Color color, Color hi, Color lo)
-{
-    DrawRectangle(x, y, w, h, {104, 118, 132, 255});
-    DrawRectangle(x + 1, y + 1, w - 2, h - 2, {22, 20, 24, 255});
-    int fw = (int)((w - 2) * std::clamp(fill, 0.0f, 1.0f) + 0.5f);
-    if (fw <= 0) return;
-    DrawRectangle(x + 1, y + 1, fw, h - 2, color);
-    DrawRectangle(x + 1, y + 1, fw, 1, hi);
-    DrawRectangle(x + 1, y + h - 2, fw, 1, lo);
-}
-
 void Game::DrawHud()
 {
-    const Color cream = {240, 234, 220, 255};
-    const int bx = 40;
-
-    // Top-left status panel: labeled bars and framed pips.
-    BevelFrame(8, 6, 136, 64, {10, 14, 20, 240});
-    Text(art, "HP", 14, 13, 1, cream);
-    const int hpY = 12, hpW = 98, hpH = 9;
-    DrawRectangle(bx, hpY, hpW, hpH, {104, 118, 132, 255});
-    DrawRectangle(bx + 1, hpY + 1, hpW - 2, hpH - 2, {30, 22, 26, 255});
-    int segW = (hpW - 2) / std::max(1, player.maxHp);
-    bool lowHp = player.hp > 0 && player.hp <= 2;
-    bool pulse = lowHp && fmodf(timer, 0.6f) < 0.3f;
     for (int i = 0; i < player.maxHp; i++) {
-        int sx = bx + 1 + i * segW;
-        int sw = (i == player.maxHp - 1) ? (hpW - 2 - i * segW) : segW - 1;
-        if (i < player.hp) {
-            Color fill = lowHp ? (pulse ? Color{248, 132, 68, 255} : Color{202, 52, 44, 255})
-                               : Color{200, 50, 44, 255};
-            Color hi = lowHp ? Color{255, 220, 156, 255} : Color{248, 126, 92, 255};
-            Color lo = lowHp ? Color{140, 62, 30, 255} : Color{126, 26, 26, 255};
-            DrawRectangle(sx, hpY + 1, sw, 7, fill);
-            DrawRectangle(sx, hpY + 1, sw, 1, hi);
-            DrawRectangle(sx, hpY + 7, sw, 1, lo);
-        } else {
-            DrawRectangle(sx, hpY + 1, sw, 7, {42, 30, 34, 255});
-            DrawRectangle(sx, hpY + 7, sw, 1, {24, 18, 22, 255});
-        }
+        Color c = i < player.hp ? WHITE : Color{58, 50, 64, 255};
+        DrawTexture(art.hudHp, 10 + i * 14, 8, c);
     }
-
-    Text(art, "TRY", 14, 25, 1, cream);
     for (int i = 0; i < maxTries; i++) {
-        int x = bx + i * 15, y = 25;
-        bool on = i < tries;
-        DrawRectangle(x, y, 12, 9, on ? Color{154, 122, 58, 255} : Color{80, 92, 104, 255});
-        DrawRectangle(x + 1, y + 1, 10, 7, on ? Color{242, 193, 78, 255} : Color{30, 34, 40, 255});
-        if (on) {
-            DrawRectangle(x + 1, y + 1, 10, 1, {255, 226, 138, 255});
-            DrawRectangle(x + 1, y + 7, 10, 1, {170, 128, 48, 255});
-        }
+        Color c = i < tries ? WHITE : Color{58, 50, 64, 255};
+        DrawTexture(art.hudTry, 10 + i * 13, 24, c);
     }
-
-    Text(art, "DASH", 14, 36, 1, cream);
+    // Dash cooldown pip.
     float dashReady = std::clamp(1.0f - player.dashCd / 0.75f, 0.0f, 1.0f);
-    bool ready = dashReady >= 1.0f;
-    DrawMeter(bx, 36, 98, 8, dashReady,
-              ready ? Color{112, 228, 242, 255} : Color{70, 136, 154, 255},
-              ready ? Color{190, 248, 252, 255} : Color{112, 180, 196, 255},
-              ready ? Color{50, 122, 142, 255} : Color{38, 84, 98, 255});
-
-    DrawRectangle(14, 48, 120, 1, {58, 70, 82, 255});
-    static const char* weaponNames[3] = {"PULSE RIFLE", "SCATTERGUN", "RAIL DRIVER"};
-    DrawTexture(art.hudAmmo, 14, 52, WHITE);
-    Text(art, weaponNames[std::clamp(player.weapon, 0, 2)], 28, 53, 1, cream);
-
-    // Top-right is reserved for the Boss Rush timer only.
+    DrawRectangle(10, 40, 30, 4, {28, 34, 42, 220});
+    DrawRectangle(10, 40, (int)(30 * dashReady), 4,
+                  dashReady >= 1.0f ? Color{120, 240, 250, 255} : Color{70, 118, 130, 255});
+    DrawRectangle(10, 40, 30, 1, {90, 104, 118, 200});
     if (bossRush) {
         int mins = (int)(bossRushTime / 60.0f);
         float secs = bossRushTime - mins * 60.0f;
         char tb[32];
         snprintf(tb, sizeof(tb), "%02d:%04.1f", mins, secs);
-        int tw = TextW(tb, 1);
-        int tx = (int)VW - 12 - tw;
-        DrawRectangle(tx - 5, 8, tw + 10, 12, {10, 14, 20, 220});
-        DrawRectangle(tx - 5, 8, tw + 10, 1, {98, 112, 126, 255});
-        Text(art, tb, (float)tx, 10, 1, cream);
+        Text(art, tb, VW - 12 - (int)strlen(tb) * 6, 10, 1, {240, 234, 220, 255});
     }
-
+    static const char* weaponNames[3] = {"PULSE RIFLE", "SCATTERGUN", "RAIL DRIVER"};
+    Text(art, weaponNames[std::clamp(player.weapon, 0, 2)], 10, 48, 1, {240, 234, 220, 255});
     if (noticeT > 0 && !notice.empty()) {
         int nw = TextW(notice.c_str(), 1);
         int nx = ((int)VW - nw) / 2;
         DrawRectangle(nx - 6, 28, nw + 12, 14, {8, 12, 16, 215});
         DrawRectangleLinesEx({(float)nx - 6, 28, (float)nw + 12, 14}, 1, {242, 193, 78, 180});
-        Text(art, notice.c_str(), (float)nx, 32, 1, cream);
+        Text(art, notice.c_str(), (float)nx, 32, 1, {240, 234, 220, 255});
     }
 
     if (boss.active && !boss.dead && boss.calloutT > 0 && !boss.callout.empty()) {
@@ -1717,43 +1662,22 @@ void Game::DrawHud()
 
     if (bossFight && boss.active && !boss.dead && !boss.dying) {
         float ratio = std::clamp(boss.hp / boss.maxHp, 0.0f, 1.0f);
-        int x = 120, y = 245, w = 240, h = 9;
+        int x = 120, y = 250, w = 240, h = 9;
         const char* bossName = GetBossDef(boss.id).name;
         int nameW = TextW(bossName, 1);
         int nameX = x + (w - nameW) / 2;
-        int plateX = nameX - 6, plateW = nameW + 12, plateY = 229;
-        DrawRectangle(plateX, plateY, plateW, 12, {10, 14, 20, 224});
-        DrawRectangle(plateX, plateY, plateW, 1, {98, 112, 126, 255});
-        DrawRectangle(plateX, plateY + 11, plateW, 1, {44, 54, 64, 255});
-        Text(art, bossName, (float)nameX, (float)(plateY + 2), 1, cream);
-
-        DrawRectangle(x - 3, y - 3, w + 6, h + 6, {214, 170, 68, 255});
-        DrawRectangle(x - 2, y - 2, w + 4, h + 4, {26, 34, 42, 255});
-        DrawRectangle(x - 1, y - 1, w + 2, h + 2, {98, 112, 126, 255});
-        DrawRectangle(x, y, w, h, {32, 20, 24, 255});
-        int fw = (int)(w * ratio + 0.5f);
-        if (fw > 0) {
-            DrawRectangle(x, y, fw, h, {200, 50, 44, 255});
-            DrawRectangle(x, y, fw, 2, {248, 126, 92, 255});
-            DrawRectangle(x, y + h - 2, fw, 2, {126, 26, 26, 255});
-        }
+        DrawRectangle(nameX - 4, y - 14, nameW + 8, 11, {8, 8, 12, 210});
+        Text(art, bossName, nameX, y - 13, 1, ACCENT);
+        DrawRectangle(x - 2, y - 2, w + 4, h + 4, {8, 8, 12, 220});
+        DrawRectangleLinesEx({(float)x - 2, (float)y - 2, (float)w + 4, (float)h + 4}, 1, ACCENT);
+        DrawRectangle(x, y, (int)(w * ratio), h, {206, 52, 46, 255});
+        DrawRectangle(x, y, (int)(w * ratio), 2, {248, 128, 86, 255});
         for (int i = 1; i < 10; i++)
-            DrawRectangle(x + w * i / 10, y, 1, h, {18, 14, 18, 255});
-        if (boss.maxPhase == 2) {
-            DrawRectangle(x + w / 2 - 1, y - 1, 2, h + 2, {242, 222, 164, 255});
-        } else {
-            DrawRectangle(x + w / 3 - 1, y - 1, 2, h + 2, {242, 222, 164, 255});
-            DrawRectangle(x + (w * 2) / 3 - 1, y - 1, 2, h + 2, {242, 222, 164, 255});
-        }
-
+            DrawRectangle(x + w * i / 10, y, 1, h, {16, 14, 22, 255});
         float st = boss.staggerT > 0 ? std::clamp(boss.staggerT / 2.0f, 0.0f, 1.0f)
                                      : std::clamp(boss.stagger / 100.0f, 0.0f, 1.0f);
-        int sx = 156, sy = 260, sw = 168, sh = 4;
-        DrawRectangle(sx, sy, sw, sh, {98, 112, 126, 255});
-        DrawRectangle(sx + 1, sy + 1, sw - 2, sh - 2, {22, 20, 24, 255});
-        int sfw = (int)((sw - 2) * st + 0.5f);
-        if (sfw > 0)
-            DrawRectangle(sx + 1, sy + 1, sfw, sh - 2,
-                          boss.staggerT > 0 ? Color{150, 235, 250, 255} : Color{242, 193, 78, 255});
+        DrawRectangle(x, y + h + 4, w, 3, {14, 18, 24, 220});
+        DrawRectangle(x, y + h + 4, (int)(w * st), 3,
+                      boss.staggerT > 0 ? Color{150, 235, 250, 255} : Color{242, 193, 78, 220});
     }
 }
