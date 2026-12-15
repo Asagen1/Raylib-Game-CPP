@@ -38,14 +38,38 @@ void Panel(float x, float y, float w, float h)
     DrawRectangle((int)x + 1, (int)y + 1, (int)w - 2, 1, {70, 62, 92, 255});
 }
 
+static void FillRoundRect(int x, int y, int w, int h, int r, Color c)
+{
+    if (r <= 1 || w < 2 * r + 2 || h < 2 * r + 2) {
+        DrawRectangle(x, y, w, h, c);
+        return;
+    }
+    static const int insets[5][4] = {
+        {0, 0, 0, 0},
+        {0, 0, 0, 0},
+        {1, 1, 0, 0},
+        {2, 1, 1, 0},
+        {3, 2, 1, 1},
+    };
+    int rows = r > 4 ? 4 : r;
+    for (int i = 0; i < rows; i++) {
+        int d = insets[rows][i];
+        DrawRectangle(x + d, y + i, w - 2 * d, 1, c);
+        DrawRectangle(x + d, y + h - 1 - i, w - 2 * d, 1, c);
+    }
+    DrawRectangle(x, y + rows, w, h - 2 * rows, c);
+}
+
 void BevelFrame(int x, int y, int w, int h, Color fill)
 {
-    DrawRectangle(x + 2, y + 3, w, h, {0, 0, 0, 110});
-    DrawRectangle(x, y, w, h, {214, 170, 68, 255});
-    DrawRectangle(x + 1, y + 1, w - 2, h - 2, {26, 34, 42, 255});
-    DrawRectangle(x + 2, y + 2, w - 4, h - 4, {98, 112, 126, 255});
-    DrawRectangle(x + 3, y + 3, w - 6, h - 6, {18, 24, 30, 255});
-    DrawRectangle(x + 4, y + 4, w - 8, h - 8, fill);
+    // 6px thick rounded bevel in gray tones: dark outer edge, light top-left
+    // highlight, mid-gray body, dark inner lip and fill.
+    FillRoundRect(x + 2, y + 3, w, h, 4, {0, 0, 0, 105});
+    FillRoundRect(x, y, w, h, 4, {20, 24, 30, 255});
+    FillRoundRect(x + 1, y + 1, w - 2, h - 2, 3, {158, 168, 180, 255});
+    FillRoundRect(x + 3, y + 3, w - 5, h - 5, 3, {102, 112, 124, 255});
+    FillRoundRect(x + 4, y + 4, w - 8, h - 8, 2, {26, 32, 40, 255});
+    FillRoundRect(x + 6, y + 6, w - 12, h - 12, 1, fill);
 }
 
 void TextShadow(const Art& a, const char* s, float x, float y, int scale, Color c)

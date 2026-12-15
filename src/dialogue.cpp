@@ -264,7 +264,7 @@ void Game::PrepareDialogueLine()
     dialogueWrapped.clear();
     dialogueLength = 0;
     if (dialogueIndex < 0 || dialogueIndex >= (int)dialogueLines.size()) return;
-    dialogueWrapped = WrapText(dialogueLines[dialogueIndex].text, 47);
+    dialogueWrapped = WrapText(dialogueLines[dialogueIndex].text, 42);
     for (const std::string& line : dialogueWrapped) dialogueLength += (int)line.size();
     dialogueChars = 0;
     dialogueVoiced = 0;
@@ -391,12 +391,11 @@ void Game::DrawDialogue()
     DrawHud();
     DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 76});
 
-    // Two separate beveled panels: a 136px portrait frame on the left and a
-    // shorter 112px dialogue frame on the right, sitting lower than the
-    // portrait instead of being centered on its horizontal midline. No
-    // purple fills or trim.
-    const int px = 14, py = 122, pw = 136, ph = 136;
-    const int tx0 = 156, ty0 = 148, tw = 310, th = 112;
+    // Two separate gray-beveled panels: a smaller 116px portrait frame on the
+    // left and a shorter 104px dialogue frame on the right, sitting lower than
+    // the portrait instead of being centered on its horizontal midline.
+    const int px = 36, py = 142, pw = 116, ph = 116;
+    const int tx0 = 160, ty0 = 156, tw = 284, th = 104;
     const Color textColor = {240, 234, 220, 255};
     BevelFrame(px, py, pw, ph, {12, 16, 22, 255});
     BevelFrame(tx0, ty0, tw, th, {12, 16, 22, 255});
@@ -404,25 +403,29 @@ void Game::DrawDialogue()
     if (dialogueIndex < 0 || dialogueIndex >= (int)dialogueLines.size()) return;
     const DialogueLine& line = dialogueLines[dialogueIndex];
 
-    // Portrait interior is 128x128 (frame inset 4px). Crisp 127x127 sprites
-    // draw 1:1 with 1px padding; the older 96x103 placeholders stay centered
-    // at native size. Nothing is stretched, clipped or allowed past the frame.
+    // Portrait bay is 104x104 (6px frame inset). Larger portraits scale down
+    // to fit with nearest-neighbor sampling; small placeholders stay native.
     Texture2D portrait = art.portrait[(int)line.voice];
-    const int inner = 128;
-    if (portrait.id != 0 && portrait.width <= inner && portrait.height <= inner) {
-        int ix = px + 4, iy = py + 4;
-        int x = ix + (inner - portrait.width + 1) / 2;
-        int y = iy + (inner - portrait.height + 1) / 2;
-        DrawTexture(portrait, x, y, WHITE);
+    const int inner = 104;
+    if (portrait.id != 0) {
+        int ix = px + 6, iy = py + 6;
+        float sc = std::min(1.0f, std::min((float)inner / portrait.width,
+                                           (float)inner / portrait.height));
+        int dw = std::max(1, (int)(portrait.width * sc));
+        int dh = std::max(1, (int)(portrait.height * sc));
+        int x = ix + (inner - dw) / 2;
+        int y = iy + (inner - dh) / 2;
+        DrawTexturePro(portrait, {0, 0, (float)portrait.width, (float)portrait.height},
+                       {(float)x, (float)y, (float)dw, (float)dh}, {0, 0}, 0, WHITE);
     }
 
-    const int tx = tx0 + 14;
+    const int tx = tx0 + 16;
     // Speaker name is a slightly larger 1.5x pixel header, same color as
     // the dialogue body, with no divider line and a clear gap before the text.
     Text(art, line.speaker, (float)tx, (float)(ty0 + 10), 1.5f, textColor);
 
     int shown = (int)dialogueChars;
-    float ty = (float)(ty0 + 36);
+    float ty = (float)(ty0 + 34);
     for (const std::string& wrapped : dialogueWrapped) {
         int n = std::clamp(shown, 0, (int)wrapped.size());
         if (n > 0) {
@@ -430,12 +433,15 @@ void Game::DrawDialogue()
             Text(art, part.c_str(), (float)tx, ty, 1, textColor);
         }
         shown -= (int)wrapped.size();
-        ty += 13;
+        ty += 12;
     }
 
     if (dialogueChars >= dialogueLength && fmodf(timer, 0.9f) < 0.55f) {
-        float ax = (float)(tx0 + tw - 18);
-        float ay = (float)(ty0 + th - 11);
-        DrawTriangle({ax, ay - 4}, {ax, ay + 4}, {ax + 6, ay}, {242, 193, 78, 255});
+        // Gray pixel down-arrow in the bottom-right corner of the text panel.
+        int ax = tx0 + tw - 6 - 10 - 8;
+        int ay = ty0 + th - 6 - 7;
+        static const int widths[4] = {8, 6, 4, 2};
+        for (int i = 0; i < 4; i++)
+            DrawRectangle(ax + i, ay + i, widths[i], 1, {152, 162, 174, 255});
     }
 }
