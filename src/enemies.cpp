@@ -30,6 +30,7 @@ void Enemy::Update(float dt, Game& g)
     float dx = g.player.pos.x - pos.x;
     float dy = g.player.pos.y - pos.y;
     facingRight = dx > 0;
+    int act = std::clamp(g.actIndex, 1, ACT_COUNT);
 
     if (type == EnemyType::Grunt) {
         bool sees = fabsf(dx) < 330.0f && fabsf(dy) < 50.0f;
@@ -40,7 +41,7 @@ void Enemy::Update(float dt, Game& g)
                 g.SpawnBullet(from, AimAt(from, to, 205.0f), 1, BulletKind::Enemy, false);
                 g.SpawnBoom(from, 0.3f, true);
                 g.audio.Play(g.audio.enemyShoot, 1.15f, 0.3f);
-                timer = 1.45f + GetRandomValue(0, 45) / 100.0f;
+                timer = std::max(1.10f, 1.60f - 0.055f * act) + GetRandomValue(0, 30) / 100.0f;
             }
         } else if (fabsf(dx) < 460.0f && fabsf(dy) < 40.0f) {
             float step = (dx > 0 ? 1.0f : -1.0f) * 38.0f * dt;
@@ -58,7 +59,7 @@ void Enemy::Update(float dt, Game& g)
             g.SpawnBullet(from, AimAt(from, to, 235.0f), 1, BulletKind::Enemy, false);
             g.SpawnBoom(from, 0.34f, true);
             g.audio.Play(g.audio.enemyShoot, 0.9f, 0.32f);
-            timer = 2.0f;
+            timer = std::max(1.35f, 2.08f - 0.06f * act);
         }
     } else {
         pos.y = origin.y + sinf(anim * 2.2f) * 6.0f;
@@ -72,7 +73,7 @@ void Enemy::Update(float dt, Game& g)
             g.SpawnBullet(from, AimAt(from, to, 195.0f), 1, BulletKind::Enemy, false);
             g.SpawnBoom(from, 0.3f, true);
             g.audio.Play(g.audio.enemyShoot, 1.35f, 0.28f);
-            timer = 1.8f;
+            timer = std::max(1.25f, 1.90f - 0.05f * act);
         }
     }
 

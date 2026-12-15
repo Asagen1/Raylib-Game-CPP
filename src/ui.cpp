@@ -38,6 +38,16 @@ void Panel(float x, float y, float w, float h)
     DrawRectangle((int)x + 1, (int)y + 1, (int)w - 2, 1, {70, 62, 92, 255});
 }
 
+void BevelFrame(int x, int y, int w, int h, Color fill)
+{
+    DrawRectangle(x + 2, y + 3, w, h, {0, 0, 0, 110});
+    DrawRectangle(x, y, w, h, {214, 170, 68, 255});
+    DrawRectangle(x + 1, y + 1, w - 2, h - 2, {26, 34, 42, 255});
+    DrawRectangle(x + 2, y + 2, w - 4, h - 4, {98, 112, 126, 255});
+    DrawRectangle(x + 3, y + 3, w - 6, h - 6, {18, 24, 30, 255});
+    DrawRectangle(x + 4, y + 4, w - 8, h - 8, fill);
+}
+
 void TextShadow(const Art& a, const char* s, float x, float y, int scale, Color c)
 {
     Color outline = {6, 6, 10, 220};

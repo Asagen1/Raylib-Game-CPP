@@ -97,8 +97,7 @@ struct Game {
     int menuIndex = 0, settingsIndex = 0;
     int bossesBeaten = 0, bossesBeatenCommitted = 0;
     int tries = 3, maxTries = 3;
-    int combo = 0, maxCombo = 0;
-    float comboT = 0, actTime = 0;
+    float actTime = 0;
     int actDeaths = 0, score = 0;
     float noticeT = 0;
     std::string notice;

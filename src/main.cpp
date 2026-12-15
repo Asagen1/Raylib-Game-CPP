@@ -135,7 +135,6 @@ static void SetupShot(Game& g, const std::string& name)
         g.BeginAct(1);
         g.actTime = 142.3f;
         g.actDeaths = 1;
-        g.maxCombo = 14;
         g.score = 3250;
         g.resultsAct = 1;
         g.resultsNextAct = 2;
@@ -364,17 +363,28 @@ static int RunSmoke(Game& g)
     check(g.level.checkpoints.size() == BOSSES_PER_ACT * 3, "act1 has 12 checkpoints");
     if (g.audio.ready) check(g.audio.currentBgm == BgmAct1, "act1 bgm selected");
     auto threePerBoss = [](const Level& l) {
+        if ((int)l.checkpoints.size() != BOSSES_PER_ACT * 3) return false;
+        std::vector<float> xs;
+        for (const auto& cp : l.checkpoints) xs.push_back(cp.x);
+        std::sort(xs.begin(), xs.end());
+        for (size_t i = 1; i < xs.size(); i++)
+            if (xs[i] - xs[i - 1] < 20.0f * TILE) return false;
         float prev = -1.0f;
         for (int i = 0; i < (int)l.bossTriggers.size(); i++) {
-            int cnt = 0;
-            for (const auto& cp : l.checkpoints)
-                if (cp.x > prev && cp.x < l.bossTriggers[i].x) cnt++;
-            if (cnt != 3) return false;
+            std::vector<float> before;
+            for (float x : xs)
+                if (x > prev && x < l.bossTriggers[i].x) before.push_back(x);
+            if (before.size() != 3) return false;
+            if (l.bossTriggers[i].x - before.back() > 8.0f * TILE) return false;
             prev = l.bossTriggers[i].x;
         }
         return true;
     };
-    check(threePerBoss(g.level), "act1 has 3 spaced checkpoints per boss");
+    auto enemyCount = [](const Level& l) {
+        return (int)(l.grunts.size() + l.turrets.size() + l.drones.size());
+    };
+    check(threePerBoss(g.level), "act1 has 3 well-spaced checkpoints per boss");
+    check(g.level.w >= 450, "act1 map is long");
 
     // Basic movement and jump.
     float startX = g.player.pos.x;
@@ -394,7 +404,9 @@ static int RunSmoke(Game& g)
         check(g.level.theme == act - 1, "each act has its own theme");
         check(g.level.bossTriggers.size() == BOSSES_PER_ACT, "each act has four boss triggers");
         check(g.level.checkpoints.size() == BOSSES_PER_ACT * 3, "each act has 12 checkpoints");
-        check(threePerBoss(g.level), "each boss has 3 spaced checkpoints");
+        check(threePerBoss(g.level), "each boss has 3 well-spaced checkpoints");
+        check(g.level.w >= 450, "each act map is long");
+        check(enemyCount(g.level) >= 40 + (act - 1) * 5, "each act has dense enemy placement");
         if (g.audio.ready) check(g.audio.currentBgm == act, "each act selects its bgm");
         for (int slot = 0; slot < BOSSES_PER_ACT; slot++) {
             if (g.scene == Scene::Clear) break;
