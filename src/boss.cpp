@@ -5,39 +5,39 @@
 
 static const BossDef BOSS_DEFS[BOSS_COUNT] = {
     // I - Shorefall
-    {BossId::OldMule,      "OLD MULE",                "boss_old_mule",         170, 104,  84, 318, 224, false, false},
-    {BossId::Stonemason,   "THE STONEMASON",          "boss_stonemason",       210, 104, 104, 285, 224, false, false},
-    {BossId::EchoHound,    "ECHO HOUND",              "boss_echo_hound",       190,  88,  56, 300, 224, false, false},
+    {BossId::OldMule,      "OLD MULE",                "boss_old_mule",         340, 104,  84, 318, 224, false, false},
+    {BossId::Stonemason,   "THE STONEMASON",          "boss_stonemason",       420, 104, 104, 285, 224, false, false},
+    {BossId::EchoHound,    "ECHO HOUND",              "boss_echo_hound",       380,  88,  56, 300, 224, false, false},
     {BossId::Listener,     "THE LISTENER",            "boss_listener",         480, 144, 128, 320, 224, false, true},
     // II - The Sky Bleeds
-    {BossId::Parrot,       "PARROT",                  "boss_parrot",           220, 112,  80, 285, 224, false, false},
-    {BossId::RoughDraft,   "ROUGH DRAFT",             "boss_rough_draft",      240,  72,  88, 300, 224, false, false},
-    {BossId::Cinder,       "FIRE MARSHAL CINDER",     "boss_cinder",           280, 116,  92, 285, 224, false, false},
+    {BossId::Parrot,       "PARROT",                  "boss_parrot",           380, 112,  80, 285, 224, false, false},
+    {BossId::RoughDraft,   "ROUGH DRAFT",             "boss_rough_draft",      420,  72,  88, 300, 224, false, false},
+    {BossId::Cinder,       "FIRE MARSHAL CINDER",     "boss_cinder",           450, 116,  92, 285, 224, false, false},
     {BossId::Skua,         "SKUA",                    "boss_gunship_a2",       480, 160,  96, 300, 150, true,  true},
     // III - The Foundry
-    {BossId::Press9,       "PRESS-9",                 "boss_press9",           250,  92,  96, 320, 224, false, false},
-    {BossId::Registrar,    "THE REGISTRAR",           "boss_registrar",        260,  92, 102, 305, 204, false, false},
-    {BossId::Tailor,       "THE TAILOR",              "boss_tailor",           290,  86, 106, 290, 224, false, false},
+    {BossId::Press9,       "PRESS-9",                 "boss_press9",           460,  92,  96, 320, 224, false, false},
+    {BossId::Registrar,    "THE REGISTRAR",           "boss_registrar",        480,  92, 102, 305, 204, false, false},
+    {BossId::Tailor,       "THE TAILOR",              "boss_tailor",           520,  86, 106, 290, 224, false, false},
     {BossId::Bulwark,      "BULWARK",                 "boss_tank_a3",          640, 150,  96, 275, 224, true,  true},
     // IV - The Long March
-    {BossId::Ferryman,     "THE FERRYMAN",            "boss_ferryman",         270, 116,  88, 285, 224, false, false},
-    {BossId::Lamplighter,  "THE LAMPLIGHTER",         "boss_lamplighter",      280,  76, 120, 310, 224, false, false},
-    {BossId::QuietMile,    "THE QUIET MILE",          "boss_quiet_mile",       310, 136,  64, 275, 224, false, false},
+    {BossId::Ferryman,     "THE FERRYMAN",            "boss_ferryman",         520, 116,  88, 285, 224, false, false},
+    {BossId::Lamplighter,  "THE LAMPLIGHTER",         "boss_lamplighter",      540,  76, 120, 310, 224, false, false},
+    {BossId::QuietMile,    "THE QUIET MILE",          "boss_quiet_mile",       580, 136,  64, 275, 224, false, false},
     {BossId::Lancer,       "LANCER",                  "boss_walker_a4",        800, 150, 130, 300, 224, true,  true},
     // V - The Choir of Rust
-    {BossId::Announcer,    "THE ANNOUNCER",           "boss_announcer",        290,  96, 112, 318, 224, false, false},
-    {BossId::Looper,       "THE LOOPER",              "boss_looper",           310,  92, 104, 300, 224, false, false},
-    {BossId::Cantor,       "THE CANTOR",              "boss_cantor",           320, 112, 116, 310, 224, false, false},
+    {BossId::Announcer,    "THE ANNOUNCER",           "boss_announcer",        560,  96, 112, 318, 224, false, false},
+    {BossId::Looper,       "THE LOOPER",              "boss_looper",           580,  92, 104, 300, 224, false, false},
+    {BossId::Cantor,       "THE CANTOR",              "boss_cantor",           620, 112, 116, 310, 224, false, false},
     {BossId::Choir,        "THE CHOIR",               "boss_choir",            820, 152, 134, 310, 224, false, true},
     // VI - The Iron Mammoth
-    {BossId::Archivist,    "THE ARCHIVIST",           "boss_archivist",        330,  96, 112, 305, 224, false, false},
-    {BossId::Mapper,       "THE MAPPER",              "boss_mapper",           330, 104,  98, 310, 206, false, false},
-    {BossId::Okoro,        "PROVOST OKORO",           "boss_okoro",            360,  92, 112, 285, 224, false, false},
+    {BossId::Archivist,    "THE ARCHIVIST",           "boss_archivist",        620,  96, 112, 305, 224, false, false},
+    {BossId::Mapper,       "THE MAPPER",              "boss_mapper",           640, 104,  98, 310, 206, false, false},
+    {BossId::Okoro,        "PROVOST OKORO",           "boss_okoro",            680,  92, 112, 285, 224, false, false},
     {BossId::Mammoth,      "IRON MAMMOTH",            "boss_mammoth_a5",      1000, 170, 134, 300, 224, true,  true},
     // VII - What Rises Next
-    {BossId::HollowSquad,  "THE HOLLOW SQUAD",        "boss_hollow_squad",     380, 152, 120, 300, 212, false, false},
-    {BossId::VoiceHorizon, "THE VOICE ON THE HORIZON","boss_voice_horizon",    390, 172, 112, 315, 214, false, false},
-    {BossId::Calf,         "THE CALF",                "boss_calf",             410,  80,  72, 300, 224, false, false},
+    {BossId::HollowSquad,  "THE HOLLOW SQUAD",        "boss_hollow_squad",     700, 152, 120, 300, 212, false, false},
+    {BossId::VoiceHorizon, "THE VOICE ON THE HORIZON","boss_voice_horizon",    720, 172, 112, 315, 214, false, false},
+    {BossId::Calf,         "THE CALF",                "boss_calf",             760,  80,  72, 300, 224, false, false},
     {BossId::FairCopy,     "FAIR COPY",               "boss_fair_copy",       1000, 108, 126, 300, 224, false, true},
 };
 
@@ -178,6 +178,8 @@ void Boss::Reset(BossId newId, float arena)
     laserRight = false;
     sub = sub2 = 0;
     shieldT = 0;
+    stagger = 0;
+    staggerT = 0;
     calloutT = 0;
     callout.clear();
     recorded.clear();
@@ -330,6 +332,17 @@ void Boss::Update(float dt, Game& g)
     facingLeft = dx < 0;
     aimLag.x += (g.player.pos.x - aimLag.x) * std::min(1.0f, dt * 1.2f);
     aimLag.y += (g.player.pos.y - aimLag.y) * std::min(1.0f, dt * 1.2f);
+
+    if (staggerT > 0) {
+        staggerT -= dt;
+        if (staggerT <= 0) {
+            staggerT = 0;
+            state = BossState::Idle;
+            timer = 1.0f;
+        }
+        return;
+    }
+    if (stagger > 0) stagger = std::fmax(0.0f, stagger - 10.0f * dt);
 
     // Existing four Guardians keep their original behaviour.
     switch (id) {
@@ -1235,6 +1248,7 @@ void Boss::Draw(const Art& a) const
     else if (state == BossState::Stomp) yoff = 2.0f;
     Color tint = flash > 0 ? Color{255, 148, 148, 255} : WHITE;
     if (shieldT > 0 && flash <= 0) tint = Color{170, 220, 255, 255};
+    if (staggerT > 0 && flash <= 0) tint = Color{150, 235, 250, 255};
 
     if (d.legacy) {
         float ox = 85, oy = 132;

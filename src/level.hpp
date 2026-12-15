@@ -20,6 +20,7 @@ struct Level {
     bool Load(const char* path, int actTheme);
     bool Solid(int cx, int cy) const;
     bool SolidAt(float x, float y) const;
+    bool HazardAt(float x, float y) const;
     bool RectSolid(Rectangle r) const;
 
     void DrawBackground(const Art& a, float camX) const;

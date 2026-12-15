@@ -6,12 +6,19 @@
 struct Game;
 struct Art;
 
+enum class Weapon { Pulse, Scatter, Rail };
+
 struct Player {
     Vector2 pos{0, 0};  // feet centre
     Vector2 vel{0, 0};
     bool onGround = false, facingRight = true, dead = false, aimingUp = false;
     float coyote = 0, jumpBuf = 0, shootCd = 0, invuln = 0, anim = 0, deathT = 0;
     float slow = 0;
+    float dashT = 0, dashCd = 0;
+    int dashDir = 1;
+    bool airDash = false;
+    int weapon = 0;
+    bool unlocked[3] = {true, false, false};
     int hp = 6, maxHp = 6;
 
     Rectangle Hitbox() const;
@@ -84,6 +91,25 @@ struct Hazard {
     Color color{255, 255, 255, 255};
 };
 
+enum class PropKind { Barrel, Crate };
+
+struct Prop {
+    PropKind kind = PropKind::Barrel;
+    Vector2 pos{};
+    float hp = 20;
+    float flash = 0;
+    bool alive = true;
+};
+
+enum class PickupKind { Health, Score };
+
+struct Pickup {
+    PickupKind kind = PickupKind::Health;
+    Vector2 pos{};
+    float bob = 0;
+    bool alive = true;
+};
+
 struct Boss {
     BossId id = BossId::OldMule;
     Vector2 pos{};
@@ -96,6 +122,7 @@ struct Boss {
     // Extra state used by the per-boss kits.
     float sub = 0, sub2 = 0;
     float shieldT = 0;
+    float stagger = 0, staggerT = 0;
     float laserOffset = 32.0f;
     float calloutT = 0;
     float baseY = 224.0f;

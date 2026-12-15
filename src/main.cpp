@@ -51,6 +51,10 @@ static Input ReadInput()
                         (pad && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN));
     in.cancelPressed = IsKeyPressed(KEY_ESCAPE) ||
                        (pad && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT));
+    in.dashPressed = IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT) ||
+                     (pad && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_TRIGGER_1));
+    in.switchPressed = IsKeyPressed(KEY_Q) ||
+                       (pad && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_TRIGGER_1));
     return in;
 }
 
@@ -125,6 +129,19 @@ static void SetupShot(Game& g, const std::string& name)
     if (name == "menu") {
         g.scene = Scene::Menu;
         for (int i = 0; i < 90; i++) g.Update(1.0f / 60.0f, Input{});
+    } else if (name == "results") {
+        g.BeginAct(1);
+        g.actTime = 142.3f;
+        g.actDeaths = 1;
+        g.maxCombo = 14;
+        g.score = 3250;
+        g.resultsAct = 1;
+        g.resultsNextAct = 2;
+        g.scene = Scene::Results;
+        g.clearTimer = 1.0f;
+        g.fade = 0;
+        g.player.pos = {g.level.bossTriggers[0].x + 120.0f, 224.0f};
+        g.camX = g.level.bossTriggers[0].x - 8.0f;
     } else if (name == "settings") {
         g.scene = Scene::Settings;
         g.settingsReturn = Scene::Menu;
@@ -228,8 +245,20 @@ static int RunSmoke(Game& g)
     check(g.actIndex == 1 && g.scene == Scene::Play, "act1 starts in Play");
     check(g.level.theme == 0, "act1 shore theme");
     check(g.level.bossTriggers.size() == BOSSES_PER_ACT, "act1 has four boss triggers");
-    check(g.level.checkpoints.size() == BOSSES_PER_ACT, "act1 has four checkpoints");
+    check(g.level.checkpoints.size() == BOSSES_PER_ACT * 3, "act1 has 12 checkpoints");
     if (g.audio.ready) check(g.audio.currentBgm == BgmAct1, "act1 bgm selected");
+    auto threePerBoss = [](const Level& l) {
+        float prev = -1.0f;
+        for (int i = 0; i < (int)l.bossTriggers.size(); i++) {
+            int cnt = 0;
+            for (const auto& cp : l.checkpoints)
+                if (cp.x > prev && cp.x < l.bossTriggers[i].x) cnt++;
+            if (cnt != 3) return false;
+            prev = l.bossTriggers[i].x;
+        }
+        return true;
+    };
+    check(threePerBoss(g.level), "act1 has 3 spaced checkpoints per boss");
 
     // Basic movement and jump.
     float startX = g.player.pos.x;
@@ -248,7 +277,8 @@ static int RunSmoke(Game& g)
         check(g.actIndex == act && g.scene == Scene::Play, "act starts in Play");
         check(g.level.theme == act - 1, "each act has its own theme");
         check(g.level.bossTriggers.size() == BOSSES_PER_ACT, "each act has four boss triggers");
-        check(g.level.checkpoints.size() == BOSSES_PER_ACT, "each act has four checkpoints");
+        check(g.level.checkpoints.size() == BOSSES_PER_ACT * 3, "each act has 12 checkpoints");
+        check(threePerBoss(g.level), "each boss has 3 spaced checkpoints");
         if (g.audio.ready) check(g.audio.currentBgm == act, "each act selects its bgm");
         for (int slot = 0; slot < BOSSES_PER_ACT; slot++) {
             if (g.scene == Scene::Clear) break;
@@ -462,6 +492,127 @@ static int RunSmoke(Game& g)
     } else {
         TraceLog(LOG_WARNING, "smoke: audio device unavailable, voice buffers not checked");
     }
+
+    // Idle stability: grounded Rook must not micro-bounce.
+    g.skipStory = true;
+    g.skipActCards = true;
+    g.StartGame();
+    g.enemies.clear();
+    for (int i = 0; i < 8; i++) g.Update(1.0f / 60.0f, Input{});
+    Vector2 idlePos = g.player.pos;
+    for (int i = 0; i < 120; i++) g.Update(1.0f / 60.0f, Input{});
+    check(g.player.pos.x == idlePos.x && g.player.pos.y == idlePos.y, "idle player position is stable");
+
+    // Dash (tested on the open boss-arena floor).
+    g.BeginAct(1);
+    g.enemies.clear();
+    g.bossesBeaten = BOSSES_PER_ACT;
+    g.player.pos = {g.level.bossTriggers[0].x + 32.0f, 224};
+    g.camX = g.level.bossTriggers[0].x;
+    for (int i = 0; i < 4; i++) g.Update(1.0f / 60.0f, Input{});
+    float dashStart = g.player.pos.x;
+    Input dashIn;
+    dashIn.right = true;
+    dashIn.dashPressed = true;
+    g.Update(1.0f / 60.0f, dashIn);
+    for (int i = 0; i < 8; i++) g.Update(1.0f / 60.0f, Input{});
+    check(g.player.pos.x > dashStart + 30.0f && g.player.dashCd > 0.0f, "dash moves player with cooldown");
+
+    // Salvage weapons and cycling.
+    g.StartGame();
+    g.enemies.clear();
+    check(!g.player.unlocked[1] && !g.player.unlocked[2], "weapons start locked");
+    g.GiveSalvage();
+    check(g.player.unlocked[1] && g.player.weapon == 1, "first salvage unlocks scattergun");
+    g.GiveSalvage();
+    check(g.player.unlocked[2] && g.player.weapon == 2, "second salvage unlocks rail driver");
+    g.bossesBeaten = BOSSES_PER_ACT;
+    g.player.pos = {g.level.bossTriggers[0].x + 32.0f, 224};
+    g.camX = g.level.bossTriggers[0].x;
+    g.player.shootCd = 0;
+    Input railIn;
+    railIn.shoot = true;
+    g.Update(1.0f / 60.0f, railIn);
+    bool railFired = false;
+    for (const auto& b : g.bullets) if (b.fromPlayer && b.style == 2) railFired = true;
+    check(railFired, "rail driver fires piercing shot");
+    Input cycleIn;
+    cycleIn.switchPressed = true;
+    g.Update(1.0f / 60.0f, cycleIn);
+    check(g.player.weapon == 0, "weapon switch cycles to pulse rifle");
+
+    // Boss stagger.
+    g.BeginAct(1);
+    g.bossesBeaten = 0;
+    g.StartBossFight(0);
+    g.camX = g.arenaStart;
+    g.player.invuln = 999;
+    g.player.pos = {g.arenaStart + 60, 224};
+    g.boss.stagger = 95.0f;
+    Rectangle core = g.boss.Core();
+    g.SpawnBullet({core.x + core.width * 0.5f, core.y + core.height * 0.5f}, {0, 0}, 10,
+                  BulletKind::Player, true);
+    g.Update(1.0f / 60.0f, Input{});
+    check(g.boss.staggerT > 0.0f, "core hits trigger boss stagger");
+
+    // Destructible crate + pickup and hazard tile damage.
+    g.BeginAct(1);
+    int crate = -1;
+    for (int i = 0; i < (int)g.props.size(); i++)
+        if (g.props[i].alive && g.props[i].kind == PropKind::Crate) { crate = i; break; }
+    check(crate >= 0, "crates are placed");
+    if (crate >= 0) {
+        g.SpawnBullet({g.props[crate].pos.x, g.props[crate].pos.y - 8}, {0, 0}, 99,
+                      BulletKind::Player, true);
+        g.player.invuln = 999;
+        g.Update(1.0f / 60.0f, Input{});
+        check(!g.pickups.empty(), "breaking a crate drops a pickup");
+    }
+    g.BeginAct(3);
+    bool foundHazard = false;
+    for (int y = 0; y < g.level.h && !foundHazard; y++)
+        for (int x = 0; x < g.level.w && !foundHazard; x++)
+            if (g.level.rows[y][x] == 'H') {
+                g.enemies.clear();
+                g.player.invuln = 0;
+                g.player.hp = 6;
+                g.player.pos = {x * TILE + 8.0f, 224.0f};
+                g.player.vel = {0, 0};
+                g.Update(1.0f / 60.0f, Input{});
+                check(g.player.hp < 6, "hazard tiles damage the player");
+                foundHazard = true;
+            }
+    check(foundHazard, "act3 has hazard tiles");
+
+    // Act results screen advances to the next act.
+    g.BeginAct(1);
+    g.scene = Scene::Results;
+    g.resultsAct = 1;
+    g.resultsNextAct = 2;
+    g.clearTimer = 1.0f;
+    Input resultsKey;
+    resultsKey.confirmPressed = true;
+    g.Update(1.0f / 60.0f, resultsKey);
+    check(g.actIndex == 2 && g.scene == Scene::Play, "results screen advances to next act");
+
+    // Boss Rush starts, chains bosses and heals between fights.
+    g.StartBossRush();
+    check(g.bossRush && g.boss.active && g.boss.id == BossId::OldMule && g.scene == Scene::Play,
+          "boss rush starts");
+    g.player.invuln = 999.0f;
+    g.player.hp = g.player.maxHp;
+    g.boss.hp = 1.0f;
+    core = g.boss.Core();
+    g.SpawnBullet({core.x + core.width * 0.5f, core.y + core.height * 0.5f}, {0, 0}, 999,
+                  BulletKind::Player, true);
+    int rushGuard = 0;
+    while (rushGuard++ < 700 &&
+           !(g.bossRush && g.boss.active && g.boss.id == BossId::Stonemason && !g.rushPending))
+        g.Update(1.0f / 60.0f, Input{});
+    check(g.bossRush && g.boss.active && g.boss.id == BossId::Stonemason,
+          "boss rush chains to the next boss");
+    g.bossRush = false;
+    g.bossRushComplete = false;
 
     // Controls close on back only.
     g.skipStory = true;

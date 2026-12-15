@@ -102,6 +102,14 @@ bool Level::SolidAt(float x, float y) const
     return Solid((int)floorf(x / TILE), (int)floorf(y / TILE));
 }
 
+bool Level::HazardAt(float x, float y) const
+{
+    int cx = (int)floorf(x / TILE);
+    int cy = (int)floorf(y / TILE);
+    if (cx < 0 || cx >= w || cy < 0 || cy >= h) return false;
+    return rows[cy][cx] == 'H';
+}
+
 bool Level::RectSolid(Rectangle r) const
 {
     int x0 = (int)floorf(r.x / TILE);

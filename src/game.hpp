@@ -25,16 +25,18 @@ struct Input {
     bool leftPressed = false, rightPressed = false;
     bool upPressed = false, downPressed = false;
     bool pausePressed = false, confirmPressed = false, cancelPressed = false;
+    bool dashPressed = false, switchPressed = false;
 
     void ClearPressed()
     {
         jumpPressed = shootPressed = leftPressed = rightPressed = false;
         upPressed = downPressed = false;
         pausePressed = confirmPressed = cancelPressed = false;
+        dashPressed = switchPressed = false;
     }
 };
 
-enum class Scene { Menu, Settings, Controls, ActCard, Dialogue, Play, Pause, Clear };
+enum class Scene { Menu, Settings, Controls, ActCard, Dialogue, Play, Pause, Clear, Results };
 enum class BulletKind { Player, Enemy, Missile, Shockwave };
 enum class Voice { Rook, Vale, Mara, Dax, Ilya, Kessler, Warden, Core };
 
@@ -50,6 +52,8 @@ struct Bullet {
     int damage = 1;
     BulletKind kind = BulletKind::Enemy;
     bool fromPlayer = false;
+    int pierce = 0, style = 0, lastEnemyId = -1;
+    bool hitBoss = false;
 };
 
 struct Particle {
@@ -86,11 +90,22 @@ struct Game {
     std::vector<Boom> booms;
     std::vector<Hazard> hazards;
     std::vector<ShotRecord> shotHistory;
+    std::vector<Prop> props;
+    std::vector<Pickup> pickups;
 
     float camX = 0, shake = 0, timer = 0, fade = 0, clearTimer = 0;
     int menuIndex = 0, settingsIndex = 0;
     int bossesBeaten = 0, bossesBeatenCommitted = 0;
     int tries = 3, maxTries = 3;
+    int combo = 0, maxCombo = 0;
+    float comboT = 0, actTime = 0;
+    int actDeaths = 0, score = 0;
+    float noticeT = 0;
+    std::string notice;
+    int resultsAct = 0, resultsNextAct = 0;
+    bool bossRush = false, rushPending = false, bossRushComplete = false;
+    int bossRushIndex = 0;
+    float bossRushTime = 0, rushDelay = 0;
     float arenaStart = 0;
     bool bossFight = false, quit = false, displayDirty = false;
     bool victory = false, skipActCards = false, skipStory = false;
@@ -115,6 +130,8 @@ struct Game {
     bool Init();
     void Shutdown();
     void StartGame();
+    void StartBossRush();
+    void BeginBossRushFight(int idx);
     void BeginAct(int act);
     void StartBossFight(int bossIndex);
     void BuildEnemies();
@@ -129,6 +146,7 @@ struct Game {
     void UpdatePlay(float dt, Input& in);
     void UpdatePause(float dt, Input& in);
     void UpdateClear(float dt);
+    void UpdateResults(float dt, Input& in);
     void UpdateDialogue(float dt, Input& in);
     void DrawMenu();
     void DrawSettings();
@@ -137,6 +155,7 @@ struct Game {
     void DrawPlay();
     void DrawPause();
     void DrawClear();
+    void DrawResults();
     void DrawDialogue();
     void DrawWorld();
     void DrawHud();
@@ -150,12 +169,17 @@ struct Game {
     void AddSlab(float x, float w, float delay);
     void AddFoam(float x, float w, float life);
     void AddFire(float x, float w, float life);
+    void BuildProps();
+    void DamageProp(int index, int dmg);
+    void SpawnPickup(Vector2 pos, bool health);
+    void GiveSalvage();
+    void ShowNotice(const char* text, float time = 2.0f);
 
     void StartDialogue(const std::vector<DialogueLine>& lines, Scene next);
     void PrepareDialogueLine();
     void FinishDialogue();
 
-    void SpawnBullet(Vector2 pos, Vector2 vel, int damage, BulletKind kind, bool fromPlayer, float gravity = 0);
+    void SpawnBullet(Vector2 pos, Vector2 vel, int damage, BulletKind kind, bool fromPlayer, float gravity = 0, int pierce = 0, int style = 0);
     void SpawnBoom(Vector2 pos, float scale = 1, bool flash = false);
     void SpawnBurst(Vector2 pos, Color c, int count, float speed, float gravity = 400);
     void DamagePlayer(int dmg);

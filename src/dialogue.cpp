@@ -13,7 +13,7 @@ static Color SpeakerColor(Voice v)
         case Voice::Dax: return {235, 160, 90, 255};
         case Voice::Ilya: return {150, 220, 150, 255};
         case Voice::Kessler: return {214, 204, 184, 255};
-        case Voice::Warden: return {180, 150, 230, 255};
+        case Voice::Warden: return {196, 206, 216, 255};
         default: return {100, 220, 210, 255};
     }
 }
@@ -278,7 +278,7 @@ void Game::PrepareDialogueLine()
     dialogueWrapped.clear();
     dialogueLength = 0;
     if (dialogueIndex < 0 || dialogueIndex >= (int)dialogueLines.size()) return;
-    dialogueWrapped = WrapText(dialogueLines[dialogueIndex].text, 53);
+    dialogueWrapped = WrapText(dialogueLines[dialogueIndex].text, 47);
     for (const std::string& line : dialogueWrapped) dialogueLength += (int)line.size();
     dialogueChars = 0;
     dialogueVoiced = 0;
@@ -314,6 +314,24 @@ void Game::FinishDialogue()
             timer = 0;
             audio.StartMusic(BgmMenu);
         }
+        return;
+    }
+
+    if (next == Scene::Results) {
+        if (skipStory) {
+            if (nextAct > 0) BeginAct(nextAct);
+            else {
+                scene = Scene::Menu;
+                menuIndex = 0;
+                timer = 0;
+                audio.StartMusic(BgmMenu);
+            }
+            return;
+        }
+        resultsAct = actIndex;
+        resultsNextAct = nextAct;
+        scene = Scene::Results;
+        clearTimer = 0;
         return;
     }
 
@@ -385,30 +403,51 @@ void Game::DrawDialogue()
 {
     DrawWorld();
     DrawHud();
-    DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 84});
+    DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 76});
 
-    const float bx = 18, by = 166, bw = 444, bh = 92;
-    Panel(bx, by, bw, bh);
-    DrawRectangle((int)bx + 1, (int)by + 1, (int)bw - 2, (int)bh - 2, {12, 12, 22, 255});
-    DrawRectangle((int)bx + 1, (int)by + 1, (int)bw - 2, 1, {70, 62, 92, 255});
+    // Gunmetal, amber and steel dialogue frame. No purple fills or trim.
+    const float bx = 16, by = 146, bw = 448, bh = 112;
+    DrawRectangle((int)bx + 2, (int)by + 3, (int)bw, (int)bh, {0, 0, 0, 120});
+    DrawRectangle((int)bx, (int)by, (int)bw, (int)bh, {14, 18, 24, 240});
+    DrawRectangle((int)bx + 1, (int)by + 1, (int)bw - 2, 1, {88, 100, 114, 255});
+    DrawRectangle((int)bx + 1, (int)by + 2, (int)bw - 2, 1, {34, 42, 50, 255});
+    DrawRectangle((int)bx, (int)by + (int)bh - 3, (int)bw, 3, {34, 42, 50, 255});
+    DrawRectangle((int)bx, (int)by, (int)bw, 2, {242, 193, 78, 255});
+    DrawRectangle((int)bx, (int)by + (int)bh - 2, (int)bw, 2, {242, 193, 78, 255});
+    DrawRectangle((int)bx, (int)by, 2, (int)bh, {242, 193, 78, 255});
+    DrawRectangle((int)bx + (int)bw - 2, (int)by, 2, (int)bh, {242, 193, 78, 255});
 
     if (dialogueIndex < 0 || dialogueIndex >= (int)dialogueLines.size()) return;
     const DialogueLine& line = dialogueLines[dialogueIndex];
 
+    // Portrait bay on the left: 127px wide, 24px from the screen edge.
+    // Crisp 127x127 sprites draw 1:1; the older 96x103 placeholders are
+    // centered at native size so they are never stretched or clipped.
     Texture2D portrait = art.portrait[(int)line.voice];
-    if (portrait.id != 0) DrawTexture(portrait, 16, 118, WHITE);
+    if (portrait.id != 0) {
+        int px = 24 + (127 - portrait.width) / 2;
+        int py = 248 - portrait.height;
+        DrawTexture(portrait, px, py, WHITE);
+    }
 
+    // Steel divider between the portrait bay and the text column.
+    DrawRectangle(154, (int)by + 10, 2, (int)bh - 20, {58, 70, 82, 255});
+    DrawRectangle(154, (int)by + 10, 1, (int)bh - 20, {112, 124, 138, 255});
+
+    const float tx = 162;
     Color accent = SpeakerColor(line.voice);
-    Text(art, line.speaker, bx + 106, by + 10, 1, accent);
-    DrawRectangle((int)bx + 106, (int)by + 24, (int)bw - 120, 1, {90, 78, 110, 255});
+    DrawRectangle((int)tx, (int)by + 9, 3, 9, accent);
+    Text(art, line.speaker, tx + 8, by + 10, 1, accent);
+    DrawRectangle((int)tx, (int)by + 25, (int)(bx + bw - tx - 12), 1, {82, 94, 108, 255});
+    DrawRectangle((int)tx, (int)by + 26, (int)(bx + bw - tx - 12), 1, {30, 38, 46, 255});
 
     int shown = (int)dialogueChars;
-    float ty = by + 32;
+    float ty = by + 34;
     for (const std::string& wrapped : dialogueWrapped) {
         int n = std::clamp(shown, 0, (int)wrapped.size());
         if (n > 0) {
             std::string part = wrapped.substr(0, n);
-            Text(art, part.c_str(), bx + 106, ty, 1, {236, 232, 244, 255});
+            Text(art, part.c_str(), tx, ty, 1, {240, 234, 220, 255});
         }
         shown -= (int)wrapped.size();
         ty += 13;
@@ -416,7 +455,7 @@ void Game::DrawDialogue()
 
     if (dialogueChars >= dialogueLength && fmodf(timer, 0.9f) < 0.55f) {
         float px = bx + bw - 18;
-        float py = by + bh - 14;
-        DrawTriangle({px, py - 4}, {px, py + 4}, {px + 6, py}, accent);
+        float py = by + bh - 15;
+        DrawTriangle({px, py - 4}, {px, py + 4}, {px + 6, py}, {242, 193, 78, 255});
     }
 }

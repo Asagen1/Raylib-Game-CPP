@@ -19,6 +19,9 @@ void Player::Reset(Vector2 p)
     invuln = 1.2f;
     deathT = 0;
     slow = 0;
+    dashT = dashCd = 0;
+    dashDir = 1;
+    airDash = false;
     hp = maxHp;
     facingRight = true;
 }
@@ -39,42 +42,79 @@ void Player::Update(float dt, Game& g)
     if (invuln > 0) invuln -= dt;
     if (shootCd > 0) shootCd -= dt;
     if (slow > 0) slow -= dt;
+    if (dashCd > 0) dashCd -= dt;
     anim += dt;
+    if (onGround) airDash = false;
 
-    float spd = slow > 0 ? 0.55f : 1.0f;
-    float dir = (g.input.right ? 1.0f : 0.0f) - (g.input.left ? 1.0f : 0.0f);
-    if (dir != 0) {
-        facingRight = dir > 0;
-        vel.x += dir * 900.0f * spd * dt;
-    } else {
-        float f = 1300.0f * dt;
-        if (vel.x > f) vel.x -= f;
-        else if (vel.x < -f) vel.x += f;
-        else vel.x = 0;
-    }
-    vel.x = std::clamp(vel.x, -150.0f * spd, 150.0f * spd);
-    aimingUp = g.input.up;
-
-    if (g.input.jumpPressed) jumpBuf = 0.12f;
-    else jumpBuf -= dt;
-    if (onGround) coyote = 0.1f;
-    else coyote -= dt;
-
-    if (jumpBuf > 0 && coyote > 0) {
-        vel.y = -380.0f;
-        onGround = false;
-        coyote = 0;
-        jumpBuf = 0;
-        g.audio.Play(g.audio.jump, 1.0f, 0.55f);
-        for (int i = 0; i < 4; i++) {
-            g.particles.push_back({{pos.x + (float)GetRandomValue(-6, 6), pos.y - 2},
-                                   {(float)GetRandomValue(-35, 35), (float)-GetRandomValue(10, 55)},
-                                   0.35f, 0.35f, 3, 260, {176, 164, 142, 255}});
+    if (g.input.switchPressed) {
+        int count = 1 + (unlocked[1] ? 1 : 0) + (unlocked[2] ? 1 : 0);
+        if (count > 1) {
+            do { weapon = (weapon + 1) % 3; } while (!unlocked[weapon]);
+            g.audio.Play(g.audio.uiMove, 1.2f, 0.5f);
         }
     }
-    if (!g.input.jump && vel.y < -150.0f) vel.y = -150.0f;
-    vel.y += 1000.0f * dt;
-    if (vel.y > 520.0f) vel.y = 520.0f;
+
+    if (g.input.dashPressed && dashCd <= 0 && !(airDash && !onGround)) {
+        float dir = (g.input.right ? 1.0f : 0.0f) - (g.input.left ? 1.0f : 0.0f);
+        dashDir = dir != 0 ? (int)dir : (facingRight ? 1 : -1);
+        facingRight = dashDir > 0;
+        dashT = 0.16f;
+        dashCd = 0.75f;
+        if (!onGround) airDash = true;
+        invuln = std::max(invuln, 0.24f);
+        vel.y = 0;
+        g.audio.Play(g.audio.jump, 1.45f, 0.45f);
+        g.SpawnBurst({pos.x, pos.y - 20}, {150, 230, 240, 255}, 6, 90, 40);
+    }
+
+    bool dashing = dashT > 0;
+    if (dashing) {
+        dashT -= dt;
+        vel.x = dashDir * 420.0f;
+        vel.y = 0;
+        g.particles.push_back({{pos.x, pos.y - 20}, {-dashDir * 40.0f, -10.0f},
+                               0.18f, 0.18f, 2, 0, {150, 230, 240, 255}});
+    } else {
+        float spd = slow > 0 ? 0.55f : 1.0f;
+        float dir = (g.input.right ? 1.0f : 0.0f) - (g.input.left ? 1.0f : 0.0f);
+        if (dir != 0) {
+            facingRight = dir > 0;
+            vel.x += dir * 900.0f * spd * dt;
+        } else {
+            float f = 1300.0f * dt;
+            if (vel.x > f) vel.x -= f;
+            else if (vel.x < -f) vel.x += f;
+            else vel.x = 0;
+        }
+        vel.x = std::clamp(vel.x, -150.0f * spd, 150.0f * spd);
+    }
+    aimingUp = g.input.up && !dashing;
+
+    if (!dashing) {
+        if (g.input.jumpPressed) jumpBuf = 0.12f;
+        else jumpBuf -= dt;
+        if (onGround) coyote = 0.1f;
+        else coyote -= dt;
+
+        if (jumpBuf > 0 && coyote > 0) {
+            vel.y = -380.0f;
+            onGround = false;
+            coyote = 0;
+            jumpBuf = 0;
+            g.audio.Play(g.audio.jump, 1.0f, 0.55f);
+            for (int i = 0; i < 4; i++) {
+                g.particles.push_back({{pos.x + (float)GetRandomValue(-6, 6), pos.y - 2},
+                                       {(float)GetRandomValue(-35, 35), (float)-GetRandomValue(10, 55)},
+                                       0.35f, 0.35f, 3, 260, {176, 164, 142, 255}});
+            }
+        }
+        if (!g.input.jump && vel.y < -150.0f) vel.y = -150.0f;
+        vel.y += 1000.0f * dt;
+        if (vel.y > 520.0f) vel.y = 520.0f;
+    } else {
+        jumpBuf = 0;
+        coyote = 0;
+    }
 
     pos.x += vel.x * dt;
     Rectangle hb = Hitbox();
@@ -110,6 +150,9 @@ void Player::Update(float dt, Game& g)
         }
     }
     if (!onGround && (g.level.SolidAt(pos.x - 6, pos.y + 1) || g.level.SolidAt(pos.x + 6, pos.y + 1))) {
+        // Snap to the floor tile top so standing does not micro-bounce.
+        int gy = (int)floorf((pos.y + 1.0f) / TILE);
+        pos.y = gy * TILE;
         onGround = true;
         if (vel.y > 0) vel.y = 0;
     }
@@ -130,22 +173,42 @@ void Player::Update(float dt, Game& g)
         return;
     }
 
-    if (g.input.shoot && shootCd <= 0) {
-        shootCd = 0.12f;
+    if (!dead && g.input.shoot && shootCd <= 0 && dashT <= 0) {
         int face = facingRight ? 1 : -1;
-        Vector2 bpos, bvel;
+        Vector2 bpos, dirVec;
         if (aimingUp) {
             bpos = {pos.x + (facingRight ? 8.0f : -8.0f), pos.y - 44};
-            bvel = {0, -520};
+            dirVec = {0, -1};
         } else {
-            bpos = {pos.x + face * 26.0f, pos.y - 24};
-            bvel = {(float)face * 520.0f, 0};
+            bpos = {pos.x + face * 28.0f, pos.y - 25};
+            dirVec = {(float)face, 0};
         }
-        g.SpawnBullet(bpos, bvel, 10, BulletKind::Player, true);
-        g.audio.Play(g.audio.shoot, 0.95f + GetRandomValue(0, 8) / 100.0f, 0.42f);
-        g.SpawnBoom(bpos, 0.4f, true);
-        g.particles.push_back({{bpos.x, bpos.y}, {-face * 35.0f, -55.0f}, 0.6f, 0.6f, 2, 320,
-                               {242, 193, 78, 255}});
+        if (weapon == 0) {
+            shootCd = 0.12f;
+            g.SpawnBullet(bpos, {dirVec.x * 520.0f, dirVec.y * 520.0f}, 10, BulletKind::Player, true, 0, 0, 0);
+            g.audio.Play(g.audio.shoot, 0.95f + GetRandomValue(0, 8) / 100.0f, 0.42f);
+            g.SpawnBoom(bpos, 0.4f, true);
+            g.particles.push_back({{bpos.x, bpos.y}, {-dirVec.x * 35.0f, -55.0f}, 0.6f, 0.6f, 2, 320,
+                                   {242, 193, 78, 255}});
+        } else if (weapon == 1) {
+            shootCd = 0.42f;
+            float base = atan2f(dirVec.y, dirVec.x);
+            for (int i = 0; i < 5; i++) {
+                float a = base + ((float)i - 2.0f) * 0.11f;
+                g.SpawnBullet(bpos, {cosf(a) * 430.0f, sinf(a) * 430.0f}, 7, BulletKind::Player, true, 0, 0, 1);
+            }
+            g.audio.Play(g.audio.shoot, 0.68f, 0.5f);
+            g.SpawnBoom(bpos, 0.5f, true);
+            g.particles.push_back({{bpos.x, bpos.y}, {-dirVec.x * 60.0f, -50.0f}, 0.5f, 0.5f, 3, 280,
+                                   {255, 190, 90, 255}});
+        } else {
+            shootCd = 0.52f;
+            g.SpawnBullet(bpos, {dirVec.x * 820.0f, dirVec.y * 820.0f}, 34, BulletKind::Player, true, 0, 1, 2);
+            g.audio.Play(g.audio.laser, 1.35f, 0.35f);
+            g.SpawnBoom(bpos, 0.55f, true);
+            g.particles.push_back({{bpos.x, bpos.y}, {-dirVec.x * 80.0f, -20.0f}, 0.45f, 0.45f, 2, 120,
+                                   {120, 240, 250, 255}});
+        }
     }
 }
 
@@ -153,13 +216,14 @@ void Player::Draw(const Art& a) const
 {
     if (dead) return;
     Color tint = WHITE;
-    if (invuln > 0 && ((int)(invuln * 20) % 2 == 0)) tint = {255, 255, 255, 150};
+    if (dashT > 0) tint = {170, 240, 250, 255};
+    else if (invuln > 0 && ((int)(invuln * 20) % 2 == 0)) tint = {255, 255, 255, 150};
 
     const Texture2D* tex = &a.playerIdle;
     if (aimingUp && onGround) tex = &a.playerAimUp;
-    else if (!onGround) tex = &a.playerJump;
+    else if (!onGround && dashT <= 0) tex = &a.playerJump;
     else if (shootCd > 0.05f) tex = &a.playerShoot;
     else if (fabsf(vel.x) > 12.0f) tex = &a.playerRun[(int)(anim * 10) % 4];
 
-    Sprite(*tex, pos.x - 21, pos.y - 46, !facingRight, tint);
+    Sprite(*tex, pos.x - 24, pos.y - 52, !facingRight, tint);
 }
