@@ -135,7 +135,11 @@ void Game::StartGame()
     score = 0;
     noticeT = 0;
     weaponLabelT = 0;
-    BeginAct(1);
+    if (skipStory) {
+        BeginAct(1);
+        return;
+    }
+    StartPrologue();
 }
 
 void Game::ShowNotice(const char* text, float time)
@@ -371,6 +375,7 @@ void Game::Update(float dt, Input in)
         case Scene::Menu: UpdateMenu(dt, in); break;
         case Scene::Settings: UpdateSettings(dt, in); break;
         case Scene::Controls: UpdateControls(dt, in); break;
+        case Scene::Prologue: UpdatePrologue(dt, in); break;
         case Scene::ActCard: UpdateActCard(dt); break;
         case Scene::Dialogue: UpdateDialogue(dt, in); break;
         case Scene::Play: UpdatePlay(dt, in); break;
@@ -1251,6 +1256,7 @@ void Game::Draw()
         case Scene::Menu: DrawMenu(); break;
         case Scene::Settings: DrawSettings(); break;
         case Scene::Controls: DrawControls(); break;
+        case Scene::Prologue: DrawPrologue(); break;
         case Scene::ActCard: DrawActCard(); break;
         case Scene::Dialogue: DrawDialogue(); break;
         case Scene::Play: DrawPlay(); break;

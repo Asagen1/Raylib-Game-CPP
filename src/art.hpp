@@ -11,6 +11,7 @@ struct Art {
     Texture2D bgSky{}, bgFar{}, bgMid{};
     Texture2D flash{}, explosion[5]{}, bullet{}, ebullet{}, missile{}, shell{}, dust{}, shockwave{}, spark{};
     Texture2D hudHp{}, hudTry{}, hudAmmo{}, cursor{}, logo{};
+    Texture2D prologueSea{}, prologueAtoll{}, prologueBeach{}, prologueBoat{}, prologueWreck{};
     Texture2D portrait[8]{};
     Texture2D font{};
 

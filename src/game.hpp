@@ -36,7 +36,7 @@ struct Input {
     }
 };
 
-enum class Scene { Menu, Settings, Controls, ActCard, Dialogue, Play, Pause, Clear, Results };
+enum class Scene { Menu, Settings, Controls, Prologue, ActCard, Dialogue, Play, Pause, Clear, Results };
 enum class BulletKind { Player, Enemy, Missile, Shockwave };
 enum class Voice { Rook, Vale, Mara, Dax, Ilya, Kessler, Warden, Core };
 
@@ -109,7 +109,7 @@ struct Game {
     bool bossFight = false, quit = false, displayDirty = false;
     bool victory = false, skipActCards = false, skipStory = false;
     int actIndex = 0;
-    float actTimer = 0;
+    float actTimer = 0, prologueT = 0;
     Scene actNext = Scene::Play;
     Input input;
     Vector2 checkpoint{};
@@ -129,6 +129,8 @@ struct Game {
     bool Init();
     void Shutdown();
     void StartGame();
+    void StartPrologue();
+    void FinishPrologue();
     void StartBossRush();
     void BeginBossRushFight(int idx);
     void BeginAct(int act);
@@ -141,6 +143,7 @@ struct Game {
     void UpdateMenu(float dt, Input& in);
     void UpdateSettings(float dt, Input& in);
     void UpdateControls(float dt, Input& in);
+    void UpdatePrologue(float dt, Input& in);
     void UpdateActCard(float dt);
     void UpdatePlay(float dt, Input& in);
     void UpdatePause(float dt, Input& in);
@@ -150,6 +153,7 @@ struct Game {
     void DrawMenu();
     void DrawSettings();
     void DrawControls();
+    void DrawPrologue();
     void DrawActCard();
     void DrawPlay();
     void DrawPause();

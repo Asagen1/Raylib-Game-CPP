@@ -77,6 +77,12 @@ bool Art::Load()
     cursor = LoadOne("cursor", ok);
     logo = LoadOne("logo", ok);
 
+    prologueSea = LoadOne("prologue_sea", ok);
+    prologueAtoll = LoadOne("prologue_atoll", ok);
+    prologueBeach = LoadOne("prologue_beach", ok);
+    prologueBoat = LoadOne("prologue_boat", ok);
+    prologueWreck = LoadOne("prologue_wreck", ok);
+
     // Portraits are optional. A missing portrait simply draws no card so the
     // game still runs while replacement character art is being made.
     static const char* portraitNames[8] = {
@@ -129,6 +135,11 @@ void Art::Unload()
     UnloadTexture(hudAmmo);
     UnloadTexture(cursor);
     UnloadTexture(logo);
+    UnloadTexture(prologueSea);
+    UnloadTexture(prologueAtoll);
+    UnloadTexture(prologueBeach);
+    UnloadTexture(prologueBoat);
+    UnloadTexture(prologueWreck);
     for (auto& t : portrait) if (t.id != 0) UnloadTexture(t);
     UnloadTexture(font);
 }

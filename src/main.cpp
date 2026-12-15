@@ -128,7 +128,17 @@ static void SetupShot(Game& g, const std::string& name)
         return;
     }
 
-    if (name == "menu") {
+    if (name == "prologue" || name == "prologueatoll" || name == "prologuebeach" ||
+        name == "prologuetitle") {
+        g.skipStory = false;
+        g.skipActCards = false;
+        g.StartGame();
+        if (name == "prologueatoll") g.prologueT = 9.5f;
+        else if (name == "prologuebeach") g.prologueT = 15.0f;
+        else if (name == "prologuetitle") g.prologueT = 19.2f;
+        else g.prologueT = 3.6f;
+        g.fade = 0;
+    } else if (name == "menu") {
         g.scene = Scene::Menu;
         for (int i = 0; i < 90; i++) g.Update(1.0f / 60.0f, Input{});
     } else if (name == "results") {
@@ -158,11 +168,21 @@ static void SetupShot(Game& g, const std::string& name)
         g.actTimer = 1.5f;
         g.fade = 0;
     } else if (name == "talk" || name == "talk3" || name == "talkrook" || name == "talkilya") {
-        g.skipStory = false;
-        g.skipActCards = true;
-        if (name == "talk3") g.BeginAct(3);
-        else if (name == "talkilya") g.BeginAct(4);
-        else g.StartGame();
+        if (name == "talk3") {
+            g.skipStory = false;
+            g.skipActCards = true;
+            g.BeginAct(3);
+        } else if (name == "talkilya") {
+            g.skipStory = false;
+            g.skipActCards = true;
+            g.BeginAct(4);
+        } else {
+            g.skipStory = true;
+            g.skipActCards = true;
+            g.StartGame();
+            g.skipStory = false;
+            g.StartDialogue(ActIntroLines(1), Scene::Play);
+        }
         for (int i = 0; i < 20; i++) g.Update(1.0f / 60.0f, Input{});
         if (name == "talkrook") {
             g.dialogueIndex = 2;
@@ -341,6 +361,38 @@ static int RecordGameplay(Game& g, const std::string& dir)
     }
     UnloadRenderTexture(target);
     TraceLog(LOG_INFO, "IRON TIDE: recording complete, %d frames (%.1f s)", frame, frame / 30.0f);
+    return 0;
+}
+
+static int RecordPrologue(Game& g, const std::string& dir)
+{
+    _mkdir(dir.c_str());
+    g.settings.shake = false;
+    g.skipStory = false;
+    g.skipActCards = false;
+    g.StartGame();
+
+    RenderTexture2D target = LoadRenderTexture((int)VW, (int)VH);
+    SetTextureFilter(target.texture, TEXTURE_FILTER_POINT);
+    const float dt = 1.0f / 30.0f;
+    int frame = 0;
+    while (g.scene == Scene::Prologue && frame < 30 * 24) {
+        g.Update(dt, Input{});
+        if (g.scene != Scene::Prologue) break;
+        BeginTextureMode(target);
+        ClearBackground(BLACK);
+        g.Draw();
+        EndTextureMode();
+        Image shot = LoadImageFromTexture(target.texture);
+        ImageFlipVertical(&shot);
+        char path[512];
+        snprintf(path, sizeof(path), "%s/frame_%05d.png", dir.c_str(), frame);
+        ExportImage(shot, path);
+        UnloadImage(shot);
+        frame++;
+    }
+    UnloadRenderTexture(target);
+    TraceLog(LOG_INFO, "IRON TIDE: prologue recording complete, %d frames (%.1f s)", frame, frame / 30.0f);
     return 0;
 }
 
@@ -552,14 +604,24 @@ static int RunSmoke(Game& g)
     g.Update(1.0f / 60.0f, lossKey);
     check(lost && g.scene == Scene::Menu, "three-try loss flow");
 
-    // Full story chain: act card, intro dialogue, play.
+    // Full story chain: prologue, act card, intro dialogue, play.
     g.skipStory = false;
     g.skipActCards = false;
     g.StartGame();
-    check(g.scene == Scene::ActCard, "act card shows on start");
+    check(g.scene == Scene::Prologue, "new game starts with the prologue");
+    Input skipPrologue;
+    skipPrologue.confirmPressed = true;
+    g.Update(1.0f / 60.0f, skipPrologue);
+    check(g.scene == Scene::ActCard, "prologue skips to the act card");
+
+    g.StartGame();
+    check(g.scene == Scene::Prologue, "prologue replays on a fresh start");
+    int guard = 0;
+    while (g.scene == Scene::Prologue && guard++ < 2000) g.Update(1.0f / 60.0f, Input{});
+    check(g.scene == Scene::ActCard, "prologue auto-advances to the act card");
     for (int i = 0; i < 220; i++) g.Update(1.0f / 60.0f, Input{});
     check(g.scene == Scene::Dialogue, "act card leads to dialogue");
-    int guard = 0;
+    guard = 0;
     while (g.scene == Scene::Dialogue && guard++ < 2400) {
         Input in;
         if (guard % 12 == 0) in.confirmPressed = true;
@@ -767,10 +829,12 @@ int main(int argc, char** argv)
 {
     std::string shot;
     std::string recordDir;
+    std::string prologueDir;
     bool smoke = false;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--shot") == 0 && i + 1 < argc) shot = argv[++i];
         else if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) recordDir = argv[++i];
+        else if (std::strcmp(argv[i], "--record-prologue") == 0 && i + 1 < argc) prologueDir = argv[++i];
         else if (std::strcmp(argv[i], "--smoke") == 0) smoke = true;
     }
 
@@ -790,6 +854,14 @@ int main(int argc, char** argv)
     if (!recordDir.empty()) {
         SetWindowSize(1440, 810);
         int rc = RecordGameplay(game, recordDir);
+        game.Shutdown();
+        CloseWindow();
+        return rc;
+    }
+
+    if (!prologueDir.empty()) {
+        SetWindowSize(1440, 810);
+        int rc = RecordPrologue(game, prologueDir);
         game.Shutdown();
         CloseWindow();
         return rc;
