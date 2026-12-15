@@ -418,11 +418,11 @@ void Game::DrawDialogue()
 
     const int tx = tx0 + 14;
     // Speaker name is the 2x pixel header (bigger and bold), same color as
-    // the dialogue body, with no divider line between them.
-    Text(art, line.speaker, (float)tx, (float)(ty0 + 10), 2, textColor);
+    // the dialogue body, with no divider line and a 12px gap before the text.
+    Text(art, line.speaker, (float)tx, (float)(ty0 + 8), 2, textColor);
 
     int shown = (int)dialogueChars;
-    float ty = (float)(ty0 + 32);
+    float ty = (float)(ty0 + 36);
     for (const std::string& wrapped : dialogueWrapped) {
         int n = std::clamp(shown, 0, (int)wrapped.size());
         if (n > 0) {
@@ -435,7 +435,7 @@ void Game::DrawDialogue()
 
     if (dialogueChars >= dialogueLength && fmodf(timer, 0.9f) < 0.55f) {
         float ax = (float)(tx0 + tw - 18);
-        float ay = (float)(ty0 + th - 15);
+        float ay = (float)(ty0 + th - 11);
         DrawTriangle({ax, ay - 4}, {ax, ay + 4}, {ax + 6, ay}, {242, 193, 78, 255});
     }
 }
