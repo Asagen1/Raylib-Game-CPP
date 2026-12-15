@@ -134,6 +134,7 @@ void Game::StartGame()
     player.unlocked[2] = false;
     score = 0;
     noticeT = 0;
+    weaponLabelT = 0;
     BeginAct(1);
 }
 
@@ -153,6 +154,7 @@ void Game::StartBossRush()
     bossRushTime = 0;
     tries = maxTries;
     score = 0;
+    weaponLabelT = 0;
     player.weapon = 0;
     player.unlocked[0] = true;
     player.unlocked[1] = false;
@@ -214,6 +216,7 @@ void Game::BeginAct(int act)
     checkpointTalkPlayed = false;
     pendingBossIndex = -1;
     pendingAct = 0;
+    weaponLabelT = 0;
     actTime = 0;
     actDeaths = 0;
     bullets.clear();
@@ -741,11 +744,13 @@ void Game::GiveSalvage()
     if (!player.unlocked[1]) {
         player.unlocked[1] = true;
         player.weapon = 1;
+        weaponLabelT = 2.5f;
         ShowNotice("SALVAGE: SCATTERGUN", 2.2f);
         audio.Play(audio.clearSfx, 1.2f, 0.5f);
     } else if (!player.unlocked[2]) {
         player.unlocked[2] = true;
         player.weapon = 2;
+        weaponLabelT = 2.5f;
         ShowNotice("SALVAGE: RAIL DRIVER", 2.2f);
         audio.Play(audio.clearSfx, 1.35f, 0.5f);
     } else {
@@ -828,6 +833,7 @@ void Game::UpdatePlay(float dt, Input& in)
         actTime += dt;
     }
     if (noticeT > 0) noticeT -= dt;
+    if (weaponLabelT > 0) weaponLabelT = std::max(0.0f, weaponLabelT - dt);
 
     for (auto& s : shotHistory) s.age += dt;
     while (!shotHistory.empty() && shotHistory.front().age > 10.0f)
@@ -1642,8 +1648,13 @@ void Game::DrawHud()
         snprintf(tb, sizeof(tb), "%02d:%04.1f", mins, secs);
         Text(art, tb, VW - 12 - (int)strlen(tb) * 6, 10, 1, {240, 234, 220, 255});
     }
-    static const char* weaponNames[3] = {"PULSE RIFLE", "SCATTERGUN", "RAIL DRIVER"};
-    Text(art, weaponNames[std::clamp(player.weapon, 0, 2)], 10, 48, 1, {240, 234, 220, 255});
+    // Weapon name appears briefly after a switch or salvage unlock.
+    if (weaponLabelT > 0) {
+        static const char* weaponNames[3] = {"PULSE RIFLE", "SCATTERGUN", "RAIL DRIVER"};
+        float a = std::clamp(weaponLabelT / 0.35f, 0.0f, 1.0f);
+        Text(art, weaponNames[std::clamp(player.weapon, 0, 2)], 10, 48, 1,
+             {240, 234, 220, (unsigned char)(a * 255)});
+    }
     if (noticeT > 0 && !notice.empty()) {
         int nw = TextW(notice.c_str(), 1);
         int nx = ((int)VW - nw) / 2;

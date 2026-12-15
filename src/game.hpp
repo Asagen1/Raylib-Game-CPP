@@ -99,7 +99,7 @@ struct Game {
     int tries = 3, maxTries = 3;
     float actTime = 0;
     int actDeaths = 0, score = 0;
-    float noticeT = 0;
+    float noticeT = 0, weaponLabelT = 0;
     std::string notice;
     int resultsAct = 0, resultsNextAct = 0;
     bool bossRush = false, rushPending = false, bossRushComplete = false;

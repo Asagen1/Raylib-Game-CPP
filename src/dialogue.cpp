@@ -392,10 +392,11 @@ void Game::DrawDialogue()
     DrawRectangle(0, 0, (int)VW, (int)VH, {0, 0, 0, 76});
 
     // Two separate beveled panels: a 136px portrait frame on the left and a
-    // shorter 112px dialogue frame on the right, inset top and bottom. No
+    // shorter 112px dialogue frame on the right, sitting lower than the
+    // portrait instead of being centered on its horizontal midline. No
     // purple fills or trim.
     const int px = 14, py = 122, pw = 136, ph = 136;
-    const int tx0 = 156, ty0 = 138, tw = 310, th = 112;
+    const int tx0 = 156, ty0 = 148, tw = 310, th = 112;
     const Color textColor = {240, 234, 220, 255};
     BevelFrame(px, py, pw, ph, {12, 16, 22, 255});
     BevelFrame(tx0, ty0, tw, th, {12, 16, 22, 255});

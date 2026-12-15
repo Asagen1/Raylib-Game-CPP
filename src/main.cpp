@@ -650,6 +650,7 @@ static int RunSmoke(Game& g)
     g.StartGame();
     g.enemies.clear();
     check(!g.player.unlocked[1] && !g.player.unlocked[2], "weapons start locked");
+    check(g.weaponLabelT <= 0.0f, "gun name is hidden by default");
     g.GiveSalvage();
     check(g.player.unlocked[1] && g.player.weapon == 1, "first salvage unlocks scattergun");
     g.GiveSalvage();
@@ -668,6 +669,9 @@ static int RunSmoke(Game& g)
     cycleIn.switchPressed = true;
     g.Update(1.0f / 60.0f, cycleIn);
     check(g.player.weapon == 0, "weapon switch cycles to pulse rifle");
+    check(g.weaponLabelT > 2.0f, "weapon switch shows gun name briefly");
+    for (int i = 0; i < 180; i++) g.Update(1.0f / 60.0f, Input{});
+    check(g.weaponLabelT <= 0.0f, "gun name hides after a short time");
 
     // Boss stagger.
     g.BeginAct(1);

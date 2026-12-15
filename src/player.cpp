@@ -50,6 +50,7 @@ void Player::Update(float dt, Game& g)
         int count = 1 + (unlocked[1] ? 1 : 0) + (unlocked[2] ? 1 : 0);
         if (count > 1) {
             do { weapon = (weapon + 1) % 3; } while (!unlocked[weapon]);
+            g.weaponLabelT = 2.5f;
             g.audio.Play(g.audio.uiMove, 1.2f, 0.5f);
         }
     }
