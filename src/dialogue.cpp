@@ -417,9 +417,9 @@ void Game::DrawDialogue()
     }
 
     const int tx = tx0 + 14;
-    // Speaker name is the 2x pixel header (bigger and bold), same color as
-    // the dialogue body, with no divider line and a 12px gap before the text.
-    Text(art, line.speaker, (float)tx, (float)(ty0 + 8), 2, textColor);
+    // Speaker name is a slightly larger 1.5x pixel header, same color as
+    // the dialogue body, with no divider line and a clear gap before the text.
+    Text(art, line.speaker, (float)tx, (float)(ty0 + 10), 1.5f, textColor);
 
     int shown = (int)dialogueChars;
     float ty = (float)(ty0 + 36);

@@ -4,7 +4,7 @@
 struct Art;
 
 int TextW(const char* s, int scale);
-void Text(const Art& a, const char* s, float x, float y, int scale, Color c);
+void Text(const Art& a, const char* s, float x, float y, float scale, Color c);
 void TextShadow(const Art& a, const char* s, float x, float y, int scale, Color c);
 void Panel(float x, float y, float w, float h);
 void BevelFrame(int x, int y, int w, int h, Color fill);

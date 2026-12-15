@@ -10,7 +10,7 @@ int TextW(const char* s, int scale)
     return (int)strlen(s) * 6 * scale;
 }
 
-void Text(const Art& a, const char* s, float x, float y, int scale, Color c)
+void Text(const Art& a, const char* s, float x, float y, float scale, Color c)
 {
     float cx = x;
     for (const char* p = s; *p; ++p) {
