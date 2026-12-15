@@ -2,7 +2,9 @@
 #include "paths.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
+#include <direct.h>
 #include <string>
 
 static bool Pad()
@@ -227,6 +229,120 @@ static void SetupShot(Game& g, const std::string& name)
         g.SpawnBoom({g.boss.pos.x - 40, 200}, 0.8f);
         g.SpawnBurst({g.boss.pos.x, 170}, {255, 200, 120, 255}, 20, 130, 100);
     }
+}
+
+struct DemoState {
+    float jumpTimer = 0.6f;
+    float dashTimer = 1.8f;
+    float strafeTimer = 0.9f;
+    float holdJump = 0.0f;
+    float blocked = 0.0f;
+    int strafeDir = 1;
+};
+
+static Input DemoInput(Game& g, float t, DemoState& s, float dt)
+{
+    Input in;
+    if (s.holdJump > 0) s.holdJump -= dt;
+    in.jump = s.holdJump > 0;
+
+    if (g.boss.active && !g.boss.dying) {
+        s.strafeTimer -= dt;
+        if (s.strafeTimer <= 0) {
+            s.strafeTimer = 0.9f + (float)(GetRandomValue(0, 30)) / 100.0f;
+            s.strafeDir = -s.strafeDir;
+        }
+        float lo = g.arenaStart + 46.0f;
+        float hi = g.arenaStart + 250.0f;
+        bool goRight = s.strafeDir > 0;
+        if (g.player.pos.x > hi) goRight = false;
+        if (g.player.pos.x < lo) goRight = true;
+        in.right = goRight;
+        in.left = !goRight;
+        in.shoot = true;
+        s.jumpTimer -= dt;
+        if (s.jumpTimer <= 0) {
+            s.jumpTimer = 1.35f;
+            in.jumpPressed = true;
+            in.jump = true;
+            s.holdJump = 0.24f;
+        }
+        s.dashTimer -= dt;
+        if (s.dashTimer <= 0) {
+            s.dashTimer = 2.9f;
+            in.dashPressed = true;
+        }
+        return in;
+    }
+    if (g.boss.dying) return in;
+
+    in.right = true;
+    in.shoot = t > 0.5f;
+    bool blockedNow = g.player.onGround && fabsf(g.player.vel.x) < 24.0f;
+    s.blocked = blockedNow ? s.blocked + dt : 0.0f;
+    bool gapAhead = g.player.onGround &&
+                    !g.level.SolidAt(g.player.pos.x + 26.0f, g.player.pos.y + 8.0f) &&
+                    !g.level.SolidAt(g.player.pos.x + 26.0f, g.player.pos.y + 24.0f);
+    s.jumpTimer -= dt;
+    if (g.player.onGround && (s.blocked > 0.04f || gapAhead || s.jumpTimer <= 0.0f)) {
+        in.jumpPressed = true;
+        in.jump = true;
+        s.holdJump = 0.24f;
+        s.jumpTimer = 1.4f;
+        s.blocked = 0.0f;
+    }
+    s.dashTimer -= dt;
+    if (s.dashTimer <= 0 && g.player.onGround && t > 1.0f) {
+        s.dashTimer = 3.0f;
+        in.dashPressed = true;
+    }
+    return in;
+}
+
+static int RecordGameplay(Game& g, const std::string& dir)
+{
+    _mkdir(dir.c_str());
+    g.settings.shake = false;
+    g.skipStory = true;
+    g.skipActCards = true;
+    g.StartGame();
+    g.fade = 0;
+
+    RenderTexture2D target = LoadRenderTexture((int)VW, (int)VH);
+    SetTextureFilter(target.texture, TEXTURE_FILTER_POINT);
+    DemoState st;
+    const float dt = 1.0f / 60.0f;
+    float t = 0;
+    int frame = 0;
+    bool ended = false;
+    while (frame < 30 * 45 && !ended) {
+        for (int sub = 0; sub < 2; sub++) {
+            Input in = DemoInput(g, t, st, dt);
+            g.Update(dt, in);
+            t += dt;
+            if (g.actIndex != 1 || g.scene == Scene::Clear || g.scene == Scene::Menu) {
+                ended = true;
+                break;
+            }
+        }
+        if (ended) break;
+
+        BeginTextureMode(target);
+        ClearBackground(BLACK);
+        g.Draw();
+        EndTextureMode();
+        Image shot = LoadImageFromTexture(target.texture);
+        ImageFlipVertical(&shot);
+        char path[512];
+        snprintf(path, sizeof(path), "%s/frame_%05d.png", dir.c_str(), frame);
+        ExportImage(shot, path);
+        UnloadImage(shot);
+        frame++;
+        if (frame % 60 == 0) TraceLog(LOG_INFO, "IRON TIDE: recorded %d frames", frame);
+    }
+    UnloadRenderTexture(target);
+    TraceLog(LOG_INFO, "IRON TIDE: recording complete, %d frames (%.1f s)", frame, frame / 30.0f);
+    return 0;
 }
 
 static int RunSmoke(Game& g)
@@ -634,9 +750,11 @@ static int RunSmoke(Game& g)
 int main(int argc, char** argv)
 {
     std::string shot;
+    std::string recordDir;
     bool smoke = false;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--shot") == 0 && i + 1 < argc) shot = argv[++i];
+        else if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) recordDir = argv[++i];
         else if (std::strcmp(argv[i], "--smoke") == 0) smoke = true;
     }
 
@@ -651,6 +769,14 @@ int main(int argc, char** argv)
     if (!game.Init()) {
         CloseWindow();
         return 1;
+    }
+
+    if (!recordDir.empty()) {
+        SetWindowSize(1440, 810);
+        int rc = RecordGameplay(game, recordDir);
+        game.Shutdown();
+        CloseWindow();
+        return rc;
     }
 
     if (!shot.empty()) {
